@@ -2,11 +2,9 @@ import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ListingCard from '@/components/listings/ListingCard';
-import PublicListingCard from '@/components/listings/PublicListingCard';
 import CategoryIcon from '@/components/listings/CategoryIcon';
 import { createClient } from '@/lib/supabase/server';
 import { GUIDES } from '@/lib/guides';
-import { getPublicListings, type PublicListing } from '@/lib/publicListings';
 import { CATEGORY_OTHER, LISTING_CATEGORIES } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
@@ -27,12 +25,9 @@ async function getHomeData() {
   const userResult = await withTimeout(supabase.auth.getUser());
   const user = userResult?.data.user ?? null;
   const categoryCounts: Record<string, number> = {};
-  if (!user) {
-    // Visitors get the public details only
-    const result = await withTimeout(getPublicListings({ limit: FEED_SIZE }));
-    return { user: null, recent: [], publicRecent: result?.listings ?? [], activeCount: null, categoryCounts };
-  }
+  if (!user) return { user: null, recent: [], activeCount: null, categoryCounts };
 
+  // Listings are only readable when signed in (RLS), so only fetch them for logged-in visitors.
   const [listingsResult, countResult, categoryResult] = await Promise.all([
     withTimeout(
       supabase
@@ -58,13 +53,13 @@ async function getHomeData() {
     categoryCounts[row.category] = Number(row.listings);
   }
 
-  return { user, recent, publicRecent: [] as PublicListing[], activeCount: countResult?.count ?? null, categoryCounts };
+  return { user, recent, activeCount: countResult?.count ?? null, categoryCounts };
 }
 
 const STEPS = [
   {
     title: 'List it in a minute',
-    body: 'Snap a few photos, set your price and post. Only students from your college can make offers.',
+    body: 'Snap a few photos, set your price and post. Only students from your college can see it.',
     path: 'M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9zM15 13a3 3 0 11-6 0 3 3 0 016 0z',
   },
   {
@@ -95,7 +90,7 @@ const PERKS = [
 ];
 
 export default async function HomePage() {
-  const { user, recent, publicRecent, activeCount, categoryCounts } = await getHomeData();
+  const { user, recent, activeCount, categoryCounts } = await getHomeData();
   const sellHref = user ? '/listings/create' : '/login?next=/listings/create';
 
   return (
@@ -171,7 +166,7 @@ export default async function HomePage() {
                         Log in
                       </Link>
                     </div>
-                    <p className="mt-4 text-sm text-emerald-50/80">Sign up with your college email to make offers and sell.</p>
+                    <p className="mt-4 text-sm text-emerald-50/80">Sign up with your college email to browse and post listings.</p>
                   </>
                 )}
               </div>
@@ -286,22 +281,11 @@ export default async function HomePage() {
               Just listed
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-              {user ? 'The newest items from students on campus' : 'What students are selling right now'}
+              {user ? 'The newest items from students on campus' : 'Log in to see what students are selling right now'}
             </p>
           </div>
 
-          {publicRecent.length > 0 ? (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {publicRecent.map((listing) => (
-                  <PublicListingCard key={listing.id} listing={listing} />
-                ))}
-              </div>
-              <div className="mt-8 flex justify-center">
-                <Link href="/listings" className="btn-primary px-6">Browse all items</Link>
-              </div>
-            </>
-          ) : recent.length > 0 ? (
+          {recent.length > 0 ? (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {recent.map((listing) => (
@@ -327,9 +311,9 @@ export default async function HomePage() {
                 </>
               ) : (
                 <>
-                  <p className="text-base font-medium text-slate-900 dark:text-white">See what&apos;s for sale on campus</p>
+                  <p className="text-base font-medium text-slate-900 dark:text-white">Listings are visible to signed-in students</p>
                   <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                    Log in or sign up with your college email to see everything students are selling.
+                    Log in or sign up with your college email to see what&apos;s for sale.
                   </p>
                   <Link href="/login" className="btn-primary inline-block mt-5">
                     Log in
