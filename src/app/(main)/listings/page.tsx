@@ -1,21 +1,30 @@
 import { createClient } from '@/lib/supabase/server';
 import ListingsGrid from '@/components/listings/ListingsGrid';
+import PublicBrowse from '@/components/listings/PublicBrowse';
 import { BROWSE_PAGE_SIZE, isFilterCategory, type BrowseListing } from '@/lib/browse';
 import Link from 'next/link';
 
 export const metadata = {
   title: 'Listings | GoodsMandi',
-  description: 'Items for sale by students on campus',
+  description: 'Second-hand books, electronics, cycles and room essentials for sale by students on campus.',
+  alternates: { canonical: 'https://goodsmandi.com/listings' },
 };
 
 export default async function ListingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; q?: string }>;
+  searchParams: Promise<{ category?: string; q?: string; page?: string }>;
 }) {
-  const { category, q } = await searchParams;
+  const { category, q, page } = await searchParams;
   const supabase = await createClient();
   const startCategory = isFilterCategory(category) ? category : null;
+
+  // People who aren't logged in get a simpler page, with no seller details
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    const pageNumber = Math.min(Math.max(Math.trunc(Number(page)) || 1, 1), 1000);
+    return <PublicBrowse category={startCategory} query={typeof q === 'string' ? q.trim() : ''} page={pageNumber} />;
+  }
 
   // First page and the category counts; the grid loads the rest as people search and scroll
   const [listingsResult, countsResult] = await Promise.all([

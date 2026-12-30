@@ -187,7 +187,8 @@ export default function CreateListingPage() {
           {/* Photos */}
           <section className="space-y-2">
             <h2 className="text-sm font-medium text-slate-800 dark:text-slate-200">Photos</h2>
-            <p className="text-xs text-slate-500 -mt-1">The first photo is the cover. Clear, well-lit photos sell faster.</p>
+            <p className="text-xs text-slate-500 -mt-1">The first photo is the cover. Clear, well-lit photos sell faster.
+              Anyone can see the photos, title, price and category, even without logging in, so leave out phone numbers and faces.</p>
             <PhotoUpload photos={photos} onChange={setPhotos} disabled={loading} />
           </section>
 

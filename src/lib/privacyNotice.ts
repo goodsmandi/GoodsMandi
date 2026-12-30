@@ -70,6 +70,7 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
       {
         title: 'Who sees your data',
         list: [
+          'Anyone, even without an account, can see the photos, title, price and category of your active listings. They cannot see your name, your profile or the description. To stop this, open the listing and choose Remove listing.',
           'Other logged-in students see your name, photo, year, branch, rating and active listings. Listing and profile photos are stored at web links that are not secret: anyone who is given the link to a photo can open it, even without an account. Do not put anything private in a photo.',
           'Only the two people in a chat see its messages and photos. Moderators can see messages and photos only if someone includes them in a report.',
           'Moderators see reports and the content they need to review them.',
@@ -184,6 +185,7 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
       {
         title: 'आपका डेटा कौन देखता है',
         list: [
+          'आपकी सक्रिय लिस्टिंग की फ़ोटो, शीर्षक, कीमत और श्रेणी कोई भी देख सकता है, बिना खाते के भी। वे आपका नाम, आपकी प्रोफ़ाइल या विवरण नहीं देख सकते। इसे रोकने के लिए लिस्टिंग खोलकर Remove listing चुनें।',
           'लॉग-इन किए हुए दूसरे छात्र आपका नाम, फ़ोटो, वर्ष, ब्रांच, रेटिंग और सक्रिय लिस्टिंग देखते हैं। लिस्टिंग और प्रोफ़ाइल की फ़ोटो ऐसे वेब लिंक पर रखी जाती हैं जो गुप्त नहीं हैं: जिसे भी किसी फ़ोटो का लिंक मिल जाए, वह बिना खाते के भी उसे खोल सकता है। फ़ोटो में कुछ भी निजी न डालें।',
           'किसी चैट के संदेश और फ़ोटो केवल उसमें शामिल दो लोग देखते हैं। मॉडरेटर संदेश और फ़ोटो तभी देख सकते हैं जब कोई उन्हें रिपोर्ट में शामिल करे।',
           'मॉडरेटर रिपोर्ट और उसकी समीक्षा के लिए ज़रूरी सामग्री देखते हैं।',
