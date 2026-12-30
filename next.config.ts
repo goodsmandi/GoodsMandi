@@ -41,6 +41,18 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Keep one address for the site. Google was listing www.goodsmandi.com pages separately,
+  // as copies of the same pages on goodsmandi.com.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.goodsmandi.com" }],
+        destination: "https://goodsmandi.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
