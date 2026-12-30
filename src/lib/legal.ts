@@ -21,15 +21,18 @@ export const SUPPORT_EMAIL = 'goodsmandi.support@gmail.com';
 // again. It is stored with each person's consent, so we can show what they agreed to.
 // Everyone whose latest consent has another version is asked to agree again
 // (src/components/layout/ConsentCheck.tsx). It covers the Terms too.
-export const PRIVACY_NOTICE_VERSION = '2026-11-26';
-export const PRIVACY_NOTICE_DATE = 'November 26, 2026';
-export const TERMS_DATE = 'November 21, 2026';
+export const PRIVACY_NOTICE_VERSION = '2026-12-30';
+export const PRIVACY_NOTICE_DATE = 'December 30, 2026';
+export const TERMS_DATE = 'December 30, 2026';
 
 // The email service that sends sign-up and password emails
 export const EMAIL_PROVIDER = 'Resend';
 
-// How quickly we promise to answer a request or complaint (also set as the due date
-// of each request in the database, see the privacy_requests table).
+// How quickly we promise to answer a request or complaint about personal data (also set as
+// the due date of each request in the database, see the privacy_requests table). Complaints
+// about content or users have shorter limits under the IT Rules, 2021 as amended in February
+// 2026: 24 hours to acknowledge, 7 days to resolve, 36 hours for unlawful content and 2 hours
+// for intimate images. Those are written in the last section of src/lib/terms.ts.
 export const REQUEST_RESPONSE_DAYS = 15;
 
 export const PRIVACY_REQUEST_KINDS = [
