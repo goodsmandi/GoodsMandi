@@ -79,10 +79,6 @@ export default function ConsentCheck() {
           {' '}<Link href="/privacy" target="_blank" className="text-emerald-600 dark:text-emerald-400 hover:underline">Privacy Notice</Link>.
           Have a look, then tick both boxes to carry on using GoodsMandi.
         </p>
-        <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-800 dark:text-amber-200">
-          What&apos;s new: people who aren&apos;t logged in can now see the photos, title, price and category of your
-          active listings. They can&apos;t see your name or the description.
-        </p>
         <label className="flex items-start gap-2">
           <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="mt-1 rounded border-slate-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-500 focus:ring-emerald-500 bg-white dark:bg-slate-900" />
           <span>I am 18 years old or older.</span>

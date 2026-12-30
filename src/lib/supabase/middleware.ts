@@ -54,9 +54,6 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith('/terms') ||
     request.nextUrl.pathname === '/privacy' ||
     request.nextUrl.pathname === '/about' ||
-    // Browse and single items (/listings/<id>), but not /listings/create or /listings/my
-    request.nextUrl.pathname === '/listings' ||
-    /^\/listings\/[0-9a-f-]{36}$/i.test(request.nextUrl.pathname) ||
     request.nextUrl.pathname === '/guides' ||
     request.nextUrl.pathname.startsWith('/guides/') ||
     request.nextUrl.pathname.startsWith('/auth/callback');
