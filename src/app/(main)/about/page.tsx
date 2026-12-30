@@ -30,7 +30,8 @@ export default function AboutPage() {
         <h2 className={H2}>How it works</h2>
         <ul className="ml-5 list-disc space-y-2">
           <li>You sign up with your college email address, which you have to confirm.</li>
-          <li>Sellers post an item with photos and an asking price. Only signed-in students can see listings.</li>
+          <li>Sellers post an item with photos and an asking price. Anyone can see the photos, title, price
+            and category, but only signed-in students can see the seller and the full details.</li>
           <li>Buyers make a private offer of at least 70% of the asking price, and chat with the seller.</li>
           <li>You meet on campus, check the item, and pay each other directly.</li>
         </ul>
