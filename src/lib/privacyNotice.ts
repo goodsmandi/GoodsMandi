@@ -52,7 +52,7 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
           'Notifications: a list of events that concern you, such as a new offer.',
           'Your consent: which version of this notice and the Terms you agreed to, that you confirmed you are 18 or older, and when. We keep this so we can show what you agreed to.',
           'Privacy requests and complaints you send us, and our replies.',
-          'Technical data: login cookies that keep you signed in, and server logs (such as IP address and time of a request) that our hosting providers keep for security.',
+          'Technical data: login cookies that keep you signed in, and server logs (such as IP address and time of a request) that our hosting providers keep for security. When you log in, sign up or reset your password, Cloudflare Turnstile also receives your IP address and browser details to check that you are a person and not a bot.',
         ],
       },
       {
@@ -74,7 +74,7 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
           'Only the two people in a chat see its messages and photos. Moderators can see messages and photos only if someone includes them in a report.',
           'Moderators see reports and the content they need to review them.',
           'Admins can also see each account\'s college email, when it last signed in, its warnings and ban, and how many listings, offers, messages and reports it has. They use this only to run and protect the Platform.',
-          'Companies that handle data for us (our "Data Processors"): Supabase (database, login and file storage), Vercel (website hosting) and {emailProvider} (sends verification and password-reset emails). They may use your data only to provide their service to us, under their data-processing terms. If we change a provider, we update this notice.',
+          'Companies that handle data for us (our "Data Processors"): Supabase (database, login and file storage), Amazon Web Services (AWS Amplify, website hosting), {emailProvider} (sends verification and password-reset emails) and Cloudflare (Turnstile, the check that stops bots when you log in, sign up or reset your password). They use your data to provide their service to us, under their data-processing terms. Cloudflare may also use the technical data from that check to get better at spotting bots. If we change a provider, we update this notice.',
         ],
       },
       {
@@ -88,7 +88,7 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
       {
         title: 'Where your data is stored',
         paragraphs: [
-          'Our database and photo storage are in Mumbai, India, and our website code runs in Mumbai. Pages and photos may reach you through servers in other countries so they load faster. {emailProvider} sends our emails from outside India, so your email address and name go abroad when we email you. Indian law allows this.',
+          'Our database and photo storage are in Mumbai, India, and our website code runs in Mumbai. Pages and photos may reach you through servers in other countries so they load faster. {emailProvider} sends our emails from outside India, so your email address and name go abroad when we email you. Cloudflare may also handle the technical data from its bot check outside India. Indian law allows this.',
         ],
       },
       {
@@ -161,12 +161,12 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
           'प्रोफ़ाइल फ़ोटो (वैकल्पिक): आपकी प्रोफ़ाइल, लिस्टिंग और चैट में दिखती है।',
           'लिस्टिंग: आपके डाले गए शीर्षक, विवरण, कीमतें और फ़ोटो, ताकि खरीदार देख सकें कि आप क्या बेच रहे हैं।',
           'ऑफ़र और रेटिंग: ताकि विक्रेता ऑफ़र की तुलना कर सकें और बिक्री के बाद छात्रों में भरोसा बन सके।',
-          'चैट संदेश: ताकि खरीदार और विक्रेता मिलने की व्यवस्था कर सकें। चैट केवल उन दो लोगों को दिखती है जो उसमें हैं।',
-          'रिपोर्ट और मॉडरेशन रिकॉर्ड: आपकी की गई या आपके बारे में की गई रिपोर्ट, चेतावनियाँ, प्रतिबंध, और मॉडरेटरों के कामों का लॉग। इनका उपयोग प्लेटफ़ॉर्म को सुरक्षित रखने के लिए होता है।',
+          'चैट संदेश और फ़ोटो: ताकि खरीदार और विक्रेता मिलने की व्यवस्था कर सकें और एक-दूसरे को वस्तु दिखा सकें। चैट के संदेश और फ़ोटो केवल वही दो लोग देख सकते हैं जो उसमें हैं। चैट की फ़ोटो निजी स्टोरेज में रखी जाती हैं, किसी सार्वजनिक लिंक पर नहीं।',
+          'रिपोर्ट और मॉडरेशन रिकॉर्ड: आपकी की गई या आपके बारे में की गई रिपोर्ट (रिपोर्ट किए गए चैट संदेशों की प्रति और आपके जोड़े गए स्क्रीनशॉट सहित), चेतावनियाँ, प्रतिबंध, और मॉडरेटरों के कामों का लॉग। इनका उपयोग प्लेटफ़ॉर्म को सुरक्षित रखने के लिए होता है।',
           'सूचनाएँ: आपसे जुड़ी घटनाओं की सूची, जैसे नया ऑफ़र।',
           'आपकी सहमति: आपने इस सूचना और शर्तों का कौन-सा संस्करण माना, आपने पुष्टि की कि आप 18 वर्ष या उससे अधिक के हैं, और कब। हम यह इसलिए रखते हैं कि दिखा सकें आपने किस पर सहमति दी थी।',
           'आपके भेजे गोपनीयता अनुरोध और शिकायतें, और हमारे उत्तर।',
-          'तकनीकी डेटा: आपको लॉग-इन रखने वाली कुकीज़, और सर्वर लॉग (जैसे IP पता और अनुरोध का समय) जो हमारे होस्टिंग प्रदाता सुरक्षा के लिए रखते हैं।',
+          'तकनीकी डेटा: आपको लॉग-इन रखने वाली कुकीज़, और सर्वर लॉग (जैसे IP पता और अनुरोध का समय) जो हमारे होस्टिंग प्रदाता सुरक्षा के लिए रखते हैं। लॉग-इन, साइन-अप या पासवर्ड रीसेट करते समय Cloudflare Turnstile को भी आपका IP पता और ब्राउज़र की जानकारी मिलती है, ताकि यह जाँचा जा सके कि आप इंसान हैं, बॉट नहीं।',
         ],
       },
       {
@@ -184,11 +184,11 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
       {
         title: 'आपका डेटा कौन देखता है',
         list: [
-          'लॉग-इन किए हुए दूसरे छात्र आपका नाम, फ़ोटो, वर्ष, ब्रांच, रेटिंग और सक्रिय लिस्टिंग देखते हैं। फ़ोटो ऐसे वेब लिंक पर रखी जाती हैं जो गुप्त नहीं हैं: जिसे भी किसी फ़ोटो का लिंक मिल जाए, वह बिना खाते के भी उसे खोल सकता है। फ़ोटो में कुछ भी निजी न डालें।',
-          'किसी चैट के संदेश केवल उसमें शामिल दो लोग देखते हैं। मॉडरेटर संदेश तभी देख सकते हैं जब कोई उन्हें रिपोर्ट में शामिल करे।',
+          'लॉग-इन किए हुए दूसरे छात्र आपका नाम, फ़ोटो, वर्ष, ब्रांच, रेटिंग और सक्रिय लिस्टिंग देखते हैं। लिस्टिंग और प्रोफ़ाइल की फ़ोटो ऐसे वेब लिंक पर रखी जाती हैं जो गुप्त नहीं हैं: जिसे भी किसी फ़ोटो का लिंक मिल जाए, वह बिना खाते के भी उसे खोल सकता है। फ़ोटो में कुछ भी निजी न डालें।',
+          'किसी चैट के संदेश और फ़ोटो केवल उसमें शामिल दो लोग देखते हैं। मॉडरेटर संदेश और फ़ोटो तभी देख सकते हैं जब कोई उन्हें रिपोर्ट में शामिल करे।',
           'मॉडरेटर रिपोर्ट और उसकी समीक्षा के लिए ज़रूरी सामग्री देखते हैं।',
           'एडमिन हर खाते का कॉलेज ईमेल, उसने आख़िरी बार कब लॉग-इन किया, उसकी चेतावनियाँ और प्रतिबंध, और उसकी लिस्टिंग, ऑफ़र, संदेशों और रिपोर्टों की संख्या भी देख सकते हैं। वे इसका उपयोग केवल प्लेटफ़ॉर्म चलाने और सुरक्षित रखने के लिए करते हैं।',
-          'हमारी ओर से डेटा संभालने वाली कंपनियाँ ("डेटा प्रोसेसर"): Supabase (डेटाबेस, लॉगिन और फ़ाइल स्टोरेज), Vercel (वेबसाइट होस्टिंग) और {emailProvider} (सत्यापन और पासवर्ड-रीसेट ईमेल भेजती है)। वे आपका डेटा केवल हमें अपनी सेवा देने के लिए, अपनी डेटा-प्रोसेसिंग शर्तों के तहत इस्तेमाल कर सकती हैं। प्रदाता बदलने पर हम यह सूचना अपडेट करेंगे।',
+          'हमारी ओर से डेटा संभालने वाली कंपनियाँ ("डेटा प्रोसेसर"): Supabase (डेटाबेस, लॉगिन और फ़ाइल स्टोरेज), Amazon Web Services (AWS Amplify, वेबसाइट होस्टिंग), {emailProvider} (सत्यापन और पासवर्ड-रीसेट ईमेल भेजती है) और Cloudflare (Turnstile, लॉग-इन, साइन-अप या पासवर्ड रीसेट करते समय बॉट रोकने वाली जाँच)। वे आपका डेटा हमें अपनी सेवा देने के लिए, अपनी डेटा-प्रोसेसिंग शर्तों के तहत इस्तेमाल करती हैं। Cloudflare उस जाँच के तकनीकी डेटा का उपयोग बॉट पहचानने की अपनी क्षमता सुधारने के लिए भी कर सकती है। प्रदाता बदलने पर हम यह सूचना अपडेट करेंगे।',
         ],
       },
       {
@@ -202,7 +202,7 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
       {
         title: 'आपका डेटा कहाँ रखा जाता है',
         paragraphs: [
-          'हमारा डेटाबेस और फ़ोटो स्टोरेज मुंबई, भारत में है, और हमारी वेबसाइट का कोड मुंबई में चलता है। पेज और फ़ोटो जल्दी खुलें, इसके लिए वे दूसरे देशों के सर्वरों से भी आप तक पहुँच सकते हैं। {emailProvider} हमारे ईमेल भारत के बाहर से भेजती है, इसलिए जब हम आपको ईमेल करते हैं तो आपका ईमेल पता और नाम विदेश जाता है। भारतीय कानून इसकी अनुमति देता है।',
+          'हमारा डेटाबेस और फ़ोटो स्टोरेज मुंबई, भारत में है, और हमारी वेबसाइट का कोड मुंबई में चलता है। पेज और फ़ोटो जल्दी खुलें, इसके लिए वे दूसरे देशों के सर्वरों से भी आप तक पहुँच सकते हैं। {emailProvider} हमारे ईमेल भारत के बाहर से भेजती है, इसलिए जब हम आपको ईमेल करते हैं तो आपका ईमेल पता और नाम विदेश जाता है। Cloudflare भी अपनी बॉट जाँच का तकनीकी डेटा भारत के बाहर संभाल सकती है। भारतीय कानून इसकी अनुमति देता है।',
         ],
       },
       {
