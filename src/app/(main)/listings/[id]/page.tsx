@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { CATEGORY_COLORS, CATEGORY_TAG } from '@/lib/constants';
+import PublicListingDetail from '@/components/listings/PublicListingDetail';
+import { getPublicListings } from '@/lib/publicListings';
 import ListingDetailClient from './ListingDetailClient';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -11,7 +13,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!UUID_PATTERN.test(id)) return { title: 'Listing | GoodsMandi' };
   const supabase = await createClient();
   const { data } = await supabase.from('listings').select('title').eq('id', id).maybeSingle();
-  return { title: data?.title ? `${data.title} | GoodsMandi` : 'Listing | GoodsMandi' };
+  // Kept out of search engines: items come and go, and visitors only see a few details
+  const robots = { index: false, follow: true };
+  const title = data?.title ?? (await getPublicListings({ id })).listings[0]?.title;
+  return { title: title ? `${title} | GoodsMandi` : 'Listing | GoodsMandi', robots };
 }
 
 export default async function ListingDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -21,9 +26,15 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   const supabase = await createClient();
 
-  // May be null if the session isn't available server-side; the client checks again
   const { data: userData } = await supabase.auth.getUser();
   const serverUserId = userData?.user?.id || null;
+
+  if (!serverUserId) {
+    const { listings } = await getPublicListings({ id });
+    // Sold, removed or not public: ask them to log in, and don't say which
+    if (!listings[0]) redirect(`/login?next=/listings/${id}`);
+    return <PublicListingDetail listing={listings[0]} />;
+  }
 
   const { data: listing, error } = await supabase
     .from('listings')
