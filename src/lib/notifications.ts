@@ -26,7 +26,7 @@ export type NotificationKind =
   | 'outbid';
 
 export const NOTIFICATION_COLUMNS =
-  'id, kind, listing_id, actor_id, message, read_at, created_at, actor:profiles!actor_id(name), listing:listings(title)';
+  'id, kind, listing_id, actor_id, message, read_at, created_at, actor:profiles!actor_id(name), listing:listings(title, photos)';
 
 export type AppNotification = {
   id: string;
@@ -38,7 +38,7 @@ export type AppNotification = {
   read_at: string | null;
   created_at: string;
   actor: { name: string } | null;
-  listing: { title: string } | null;
+  listing: { title: string; photos?: string[] | null } | null;
 };
 
 export function notificationText(n: AppNotification): string {
@@ -102,4 +102,117 @@ export function notificationHref(n: AppNotification): string {
   if (n.kind === 'report_reviewed') return '/reports';
   if (n.listing_id) return `/listings/${n.listing_id}`;
   return '/profile';
+}
+
+// ---- Structure for the notifications list ----
+
+export type NotificationCategory = 'selling' | 'buying' | 'chat' | 'account';
+
+export const NOTIFICATION_CATEGORIES: { key: NotificationCategory; label: string }[] = [
+  { key: 'selling', label: 'Selling' },
+  { key: 'buying', label: 'Buying' },
+  { key: 'chat', label: 'Chat' },
+  { key: 'account', label: 'Account' },
+];
+
+export type NotificationTone = 'good' | 'info' | 'warn' | 'bad' | 'neutral';
+export type NotificationIcon = 'bid' | 'trend' | 'check' | 'tag' | 'shield' | 'chat' | 'calendar' | 'clock' | 'undo' | 'alert' | 'mail' | 'flag';
+
+type Meta = { category: NotificationCategory; title: string; action: string; tone: NotificationTone; icon: NotificationIcon };
+
+const META: Record<NotificationKind, Meta> = {
+  new_offer: { category: 'selling', title: 'New bid', action: 'See bids', tone: 'good', icon: 'bid' },
+  offer_changed: { category: 'selling', title: 'Bid changed', action: 'See bids', tone: 'info', icon: 'bid' },
+  listing_expired: { category: 'selling', title: 'Listing expired', action: 'Renew listing', tone: 'warn', icon: 'clock' },
+  buyer_cancelled_relisted: { category: 'selling', title: 'Buyer cancelled', action: 'Open listing', tone: 'warn', icon: 'undo' },
+  buyer_cancelled_promoted: { category: 'selling', title: 'Buyer cancelled, backup steps in', action: 'Open listing', tone: 'warn', icon: 'undo' },
+  outbid: { category: 'buying', title: "You've been outbid", action: 'Raise your bid', tone: 'warn', icon: 'trend' },
+  offer_accepted: { category: 'buying', title: 'Bid accepted', action: 'Open listing', tone: 'good', icon: 'check' },
+  backup_chosen: { category: 'buying', title: "You're the backup buyer", action: 'Open listing', tone: 'info', icon: 'shield' },
+  listing_sold: { category: 'buying', title: 'Sold to someone else', action: 'Open listing', tone: 'neutral', icon: 'tag' },
+  deal_cancelled: { category: 'buying', title: 'Seller called off the deal', action: 'Open listing', tone: 'bad', icon: 'undo' },
+  listing_relisted: { category: 'buying', title: 'Back up for sale', action: 'Open listing', tone: 'info', icon: 'tag' },
+  new_message: { category: 'chat', title: 'New message', action: 'Reply', tone: 'info', icon: 'chat' },
+  meetup_update: { category: 'chat', title: 'Meet-up plan updated', action: 'Open chat', tone: 'info', icon: 'calendar' },
+  report_reviewed: { category: 'account', title: 'Report reviewed', action: 'See your reports', tone: 'neutral', icon: 'flag' },
+  warning_received: { category: 'account', title: 'Warning on your account', action: 'Open profile', tone: 'bad', icon: 'alert' },
+  account_banned: { category: 'account', title: 'Account restricted', action: 'Open profile', tone: 'bad', icon: 'alert' },
+  account_unbanned: { category: 'account', title: 'Restriction lifted', action: 'Open profile', tone: 'good', icon: 'check' },
+  listing_removed: { category: 'account', title: 'Listing taken down', action: 'Open listing', tone: 'bad', icon: 'alert' },
+  listing_restored: { category: 'account', title: 'Listing back up', action: 'Open listing', tone: 'good', icon: 'check' },
+  moderator_message: { category: 'account', title: 'From the GoodsMandi team', action: 'Open', tone: 'info', icon: 'mail' },
+  privacy_request_update: { category: 'account', title: 'Privacy request update', action: 'Read reply', tone: 'info', icon: 'mail' },
+};
+
+const FALLBACK_META: Meta = { category: 'account', title: 'Notification', action: 'Open', tone: 'neutral', icon: 'mail' };
+
+export function notificationMeta(kind: NotificationKind): Meta {
+  return META[kind] ?? FALLBACK_META;
+}
+
+/** One row on screen: a run of back-to-back messages from the same person about
+ *  the same item shows once, with a count. */
+export type NotificationEntry = { item: AppNotification; count: number; unread: boolean };
+
+export function collapseNotifications(items: AppNotification[]): NotificationEntry[] {
+  const out: NotificationEntry[] = [];
+  for (const n of items) {
+    const prev = out[out.length - 1];
+    if (
+      prev &&
+      (n.kind === 'new_message' || n.kind === 'offer_changed') &&
+      prev.item.kind === n.kind &&
+      prev.item.actor_id === n.actor_id &&
+      prev.item.listing_id === n.listing_id &&
+      sameDay(prev.item.created_at, n.created_at)
+    ) {
+      prev.count += 1;
+      prev.unread = prev.unread || !n.read_at;
+      continue;
+    }
+    out.push({ item: n, count: 1, unread: !n.read_at });
+  }
+  return out;
+}
+
+function sameDay(a: string, b: string): boolean {
+  return new Date(a).toDateString() === new Date(b).toDateString();
+}
+
+/** Today, Yesterday, This week, then month and year. */
+export function dayGroupLabel(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const t = d.getTime();
+  if (t >= startOfToday) return 'Today';
+  if (t >= startOfToday - 86400000) return 'Yesterday';
+  if (t >= startOfToday - 6 * 86400000) return 'This week';
+  return d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+}
+
+export function groupByDay(entries: NotificationEntry[]): { label: string; entries: NotificationEntry[] }[] {
+  const groups: { label: string; entries: NotificationEntry[] }[] = [];
+  for (const e of entries) {
+    const label = dayGroupLabel(e.item.created_at);
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.entries.push(e);
+    else groups.push({ label, entries: [e] });
+  }
+  return groups;
+}
+
+export function fullTime(iso: string): string {
+  return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+/** Short time for a row: "5 min", "3 h", "Yesterday", "2 Jan". */
+export function shortTime(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const mins = Math.floor((now.getTime() - d.getTime()) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  if (dayGroupLabel(iso, now) === 'Yesterday') return 'Yesterday';
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
 }

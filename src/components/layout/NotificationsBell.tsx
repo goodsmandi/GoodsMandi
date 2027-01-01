@@ -6,8 +6,9 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { errorMessage, timeAgo } from '@/lib/utils'
-import { NOTIFICATION_COLUMNS, notificationHref, notificationText, type AppNotification } from '@/lib/notifications'
+import { errorMessage } from '@/lib/utils'
+import { NOTIFICATION_COLUMNS, collapseNotifications, type AppNotification } from '@/lib/notifications'
+import NotificationRow from '@/components/notifications/NotificationRow'
 
 const PANEL_SIZE = 30
 
@@ -102,6 +103,18 @@ export default function NotificationsBell({ unread, onOpen }: { unread: number; 
         >
           <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-4 py-3">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Notifications</h2>
+            <div className="flex items-center gap-1">
+            <Link
+              href="/profile/settings/notifications"
+              onClick={() => setOpen(false)}
+              className="rounded p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-200"
+              aria-label="Notification settings"
+              title="Notification settings"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+              </svg>
+            </Link>
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -112,6 +125,7 @@ export default function NotificationsBell({ unread, onOpen }: { unread: number; 
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
+            </div>
           </div>
 
           <div className="max-h-[min(70vh,28rem)] overflow-y-auto">
@@ -140,32 +154,22 @@ export default function NotificationsBell({ unread, onOpen }: { unread: number; 
               </div>
             ) : (
               <ul className="divide-y divide-slate-200 dark:divide-slate-800">
-                {items.map((n) => (
-                  <li key={n.id}>
-                    <Link
-                      href={notificationHref(n)}
-                      onClick={() => setOpen(false)}
-                      className="flex items-start gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
-                    >
-                      <span
-                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read_at ? 'bg-transparent' : 'bg-emerald-500 dark:bg-emerald-400'}`}
-                        aria-hidden="true"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className={`block text-sm ${n.read_at ? 'text-slate-700 dark:text-slate-300' : 'text-slate-900 dark:text-white font-medium'}`}>
-                          {notificationText(n)}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-slate-500">
-                          {!n.read_at && <span className="sr-only">New. </span>}
-                          {timeAgo(n.created_at)}
-                        </span>
-                      </span>
-                    </Link>
+                {collapseNotifications(items).map((e) => (
+                  <li key={e.item.id}>
+                    <NotificationRow entry={e} compact onNavigate={() => setOpen(false)} />
                   </li>
                 ))}
               </ul>
             )}
           </div>
+
+          <Link
+            href="/notifications"
+            onClick={() => setOpen(false)}
+            className="block border-t border-slate-200 dark:border-slate-800 px-4 py-2.5 text-center text-sm font-medium text-emerald-700 dark:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+          >
+            See all notifications
+          </Link>
         </div>
       )}
     </div>
