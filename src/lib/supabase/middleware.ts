@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { userAgentHeader } from '@/lib/settings';
 
 const AUTH_TIMEOUT_MS = 4000;
 
@@ -12,6 +13,9 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      // Supabase keeps the browser name with each login, for "Where you're logged in" in
+      // Settings. Without this, a login refreshed here would be recorded as our own server.
+      global: { headers: userAgentHeader(request.headers) },
       cookies: {
         getAll() {
           return request.cookies.getAll();

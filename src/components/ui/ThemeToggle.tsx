@@ -1,36 +1,16 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { THEME_STORAGE_KEY as STORAGE_KEY } from '@/lib/theme'
-
-// The choice is kept in localStorage and applied as a `dark` class on <html>.
-const listeners = new Set<() => void>()
-
-function subscribe(cb: () => void) {
-  listeners.add(cb)
-  return () => listeners.delete(cb)
-}
-
-const isDark = () => document.documentElement.classList.contains('dark')
-
-function setTheme(dark: boolean) {
-  document.documentElement.classList.toggle('dark', dark)
-  try {
-    localStorage.setItem(STORAGE_KEY, dark ? 'dark' : 'light')
-  } catch {
-    // Private mode or blocked storage: the switch still works for this visit
-  }
-  listeners.forEach((l) => l())
-}
+import { isDarkNow, setThemeChoice, subscribeToTheme } from '@/lib/theme'
 
 export default function ThemeToggle({ className = '' }: { className?: string }) {
-  const dark = useSyncExternalStore(subscribe, isDark, () => false)
+  const dark = useSyncExternalStore(subscribeToTheme, isDarkNow, () => false)
   const label = dark ? 'Switch to light mode' : 'Switch to dark mode'
 
   return (
     <button
       type="button"
-      onClick={() => setTheme(!dark)}
+      onClick={() => setThemeChoice(dark ? 'light' : 'dark')}
       aria-label={label}
       title={label}
       className={`h-8 w-8 shrink-0 rounded-full flex items-center justify-center border border-slate-300 text-slate-700 hover:text-slate-900 hover:border-slate-400 dark:border-slate-700 dark:text-slate-300 dark:hover:text-white dark:hover:border-slate-500 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${className}`}

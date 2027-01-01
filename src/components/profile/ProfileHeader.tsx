@@ -106,7 +106,7 @@ export default function ProfileHeader({ profile, activeListingCount, email, isOw
 
           {isOwn && (
             <div className="flex shrink-0 gap-2 sm:pt-4">
-              <Link href="/profile/settings" className="btn-secondary px-4 py-2 text-sm">
+              <Link href="/profile/settings/profile" className="btn-secondary px-4 py-2 text-sm">
                 Edit profile
               </Link>
               <Link href="/listings/create" className="btn-primary px-4 py-2 text-sm">
