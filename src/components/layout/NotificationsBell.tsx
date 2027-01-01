@@ -1,23 +1,19 @@
 'use client'
 
 // The bell in the navbar. Opens a pop-up list of notifications on the current page
-// instead of going to /notifications. Opening it marks everything as read.
+// instead of going to /notifications. Opening a notification marks it as read.
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
-import { errorMessage } from '@/lib/utils'
-import { NOTIFICATION_COLUMNS, collapseNotifications, type AppNotification } from '@/lib/notifications'
 import NotificationRow from '@/components/notifications/NotificationRow'
+import { useNotifications } from '@/components/notifications/useNotifications'
+import { collapseNotifications } from '@/lib/notifications'
 
-const PANEL_SIZE = 30
+const PANEL_SIZE = 15
 
 export default function NotificationsBell({ unread, onOpen }: { unread: number; onOpen?: () => void }) {
-  const [supabase] = useState(() => createClient())
   const [open, setOpen] = useState(false)
-  const [items, setItems] = useState<AppNotification[]>([])
-  const [loading, setLoading] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const { items, extras, error, reload, markRead } = useNotifications('all', PANEL_SIZE, open)
   const wrapRef = useRef<HTMLDivElement>(null)
 
   // Close on a click outside or on Escape
@@ -37,36 +33,11 @@ export default function NotificationsBell({ unread, onOpen }: { unread: number; 
     }
   }, [open])
 
-  const load = async () => {
-    setLoading(true)
-    setLoadError(null)
-    try {
-      const { data, error } = await supabase
-        .from('notifications')
-        .select(NOTIFICATION_COLUMNS)
-        .order('created_at', { ascending: false })
-        .limit(PANEL_SIZE)
-      if (error) throw error
-      setItems((data as unknown as AppNotification[]) ?? [])
-
-      // Seen now: clear the badge. The list keeps showing which ones were new.
-      if ((data ?? []).some((n) => !n.read_at)) {
-        await supabase.rpc('mark_notifications_read')
-        window.dispatchEvent(new Event('notifications-read'))
-      }
-    } catch (err) {
-      setLoadError(errorMessage(err, "Couldn't load your notifications."))
-    } finally {
-      setLoading(false)
-    }
-  }
-
   const toggle = () => {
     const next = !open
     setOpen(next)
     if (next) {
       onOpen?.()
-      load()
     }
   }
 
@@ -103,33 +74,27 @@ export default function NotificationsBell({ unread, onOpen }: { unread: number; 
         >
           <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-4 py-3">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Notifications</h2>
-            <div className="flex items-center gap-1">
-            <Link
-              href="/profile/settings/notifications"
-              onClick={() => setOpen(false)}
-              className="rounded p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-200"
-              aria-label="Notification settings"
-              title="Notification settings"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-              </svg>
-            </Link>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="rounded p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-200"
-              aria-label="Close notifications"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
+            <div className="flex items-center gap-3">
+              {unread > 0 && (
+                <button type="button" onClick={() => markRead(null)} className="text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+                  Mark all as read
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="rounded p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-200"
+                aria-label="Close notifications"
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
           </div>
 
           <div className="max-h-[min(70vh,28rem)] overflow-y-auto">
-            {loading && items.length === 0 ? (
+            {items === null && !error ? (
               <div className="divide-y divide-slate-200 dark:divide-slate-800" aria-busy="true">
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="space-y-2 p-4">
@@ -138,10 +103,10 @@ export default function NotificationsBell({ unread, onOpen }: { unread: number; 
                   </div>
                 ))}
               </div>
-            ) : loadError ? (
+            ) : items === null ? (
               <div className="px-4 py-8 text-center text-sm">
                 <p className="text-slate-700 dark:text-slate-300">Couldn&apos;t load your notifications.</p>
-                <button type="button" onClick={load} className="btn-secondary mt-3 px-3 py-1.5 text-sm">
+                <button type="button" onClick={reload} className="btn-secondary mt-3 px-3 py-1.5 text-sm">
                   Try again
                 </button>
               </div>
@@ -154,22 +119,31 @@ export default function NotificationsBell({ unread, onOpen }: { unread: number; 
               </div>
             ) : (
               <ul className="divide-y divide-slate-200 dark:divide-slate-800">
-                {collapseNotifications(items).map((e) => (
-                  <li key={e.item.id}>
-                    <NotificationRow entry={e} compact onNavigate={() => setOpen(false)} />
+                {collapseNotifications(items).map((entry) => (
+                  <li key={entry.item.id}>
+                    <NotificationRow
+                      entry={entry}
+                      extra={extras[entry.item.id]}
+                      compact
+                      onOpen={() => {
+                        setOpen(false)
+                        if (entry.unread) void markRead(entry.ids)
+                      }}
+                    />
                   </li>
                 ))}
               </ul>
             )}
           </div>
 
-          <Link
-            href="/notifications"
-            onClick={() => setOpen(false)}
-            className="block border-t border-slate-200 dark:border-slate-800 px-4 py-2.5 text-center text-sm font-medium text-emerald-700 dark:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-          >
-            See all notifications
-          </Link>
+          <div className="flex border-t border-slate-200 text-sm font-medium dark:border-slate-800">
+            <Link href="/notifications" onClick={() => setOpen(false)} className="flex-1 px-4 py-2.5 text-emerald-700 hover:bg-slate-50 dark:text-emerald-400 dark:hover:bg-slate-800/50">
+              See all
+            </Link>
+            <Link href="/profile/settings/notifications" onClick={() => setOpen(false)} className="px-4 py-2.5 text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800/50">
+              Settings
+            </Link>
+          </div>
         </div>
       )}
     </div>

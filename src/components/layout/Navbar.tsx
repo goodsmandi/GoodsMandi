@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import type { User } from '@supabase/supabase-js'
 import { CHAT_READ_EVENT } from '@/lib/chat'
+import { NOTIFICATIONS_CHANGED_EVENT, NOTIFICATIONS_READ_EVENT } from '@/lib/notifications'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import NotificationsBell from '@/components/layout/NotificationsBell'
 
@@ -70,12 +71,16 @@ export default function Navbar() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
-        () => loadUnread()
+        () => {
+          loadUnread()
+          // An open list shows it too
+          window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT))
+        }
       )
       .subscribe()
-    window.addEventListener('notifications-read', loadUnread)
+    window.addEventListener(NOTIFICATIONS_READ_EVENT, loadUnread)
     return () => {
-      window.removeEventListener('notifications-read', loadUnread)
+      window.removeEventListener(NOTIFICATIONS_READ_EVENT, loadUnread)
       supabase.removeChannel(channel)
     }
   }, [supabase, userId, pathname])
