@@ -4,9 +4,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { MAX_PHOTOS_PER_LISTING } from '@/lib/constants';
 import { PHOTO_PICK_MAX_MB } from '@/lib/images';
 
+/** A photo on the form: a new file picked here, or one already on the listing (edit page) */
+export type PhotoItem = { id: string; file: File; url?: undefined } | { id: string; url: string; file?: undefined };
+
+export const photoFromFile = (file: File): PhotoItem => ({ id: crypto.randomUUID(), file });
+export const photoFromUrl = (url: string): PhotoItem => ({ id: url, url });
+
 interface PhotoUploadProps {
-  photos: File[];
-  onChange: (photos: File[]) => void;
+  photos: PhotoItem[];
+  onChange: (photos: PhotoItem[]) => void;
   disabled?: boolean;
 }
 
@@ -18,14 +24,20 @@ export default function PhotoUpload({ photos, onChange, disabled = false }: Phot
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // One preview URL per file, created once and released when the file is removed
-  const previews = useMemo(() => photos.map((file) => URL.createObjectURL(file)), [photos]);
-  useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
+  // One preview URL per new file, released when the list changes. Existing photos use their own URL.
+  const previews = useMemo(
+    () => photos.map((photo) => (photo.file ? URL.createObjectURL(photo.file) : photo.url)),
+    [photos],
+  );
+  useEffect(
+    () => () => previews.forEach((url, i) => photos[i]?.file && URL.revokeObjectURL(url)),
+    [previews, photos],
+  );
 
   const addFiles = (files: FileList | File[]) => {
     setError(null);
     const problems: string[] = [];
-    const accepted: File[] = [];
+    const accepted: PhotoItem[] = [];
     const room = MAX_PHOTOS - photos.length;
 
     for (const file of Array.from(files)) {
@@ -37,7 +49,7 @@ export default function PhotoUpload({ photos, onChange, disabled = false }: Phot
         problems.push(`Only ${MAX_PHOTOS} photos allowed, so some were left out.`);
         break;
       } else {
-        accepted.push(file);
+        accepted.push(photoFromFile(file));
       }
     }
 
@@ -62,13 +74,16 @@ export default function PhotoUpload({ photos, onChange, disabled = false }: Phot
         <ul className="grid grid-cols-3 sm:grid-cols-5 gap-3">
           {photos.map((photo, index) => (
             <li
-              key={previews[index]}
+              key={photo.id}
               className={`relative aspect-square rounded-md overflow-hidden bg-slate-100 dark:bg-slate-800 border ${
                 index === 0 ? 'border-brand-500' : 'border-slate-300 dark:border-slate-700'
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
               <img src={previews[index]} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
+              {index > 0 && (
+                <span className="absolute top-1 left-1 rounded bg-black/50 px-1.5 text-[11px] text-white">{index + 1}</span>
+              )}
               <button
                 type="button"
                 onClick={() => removePhoto(index)}

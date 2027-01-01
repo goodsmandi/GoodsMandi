@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Modal } from '@/components/ui/Modal';
 import { useSettings } from '@/components/settings/SettingsProvider';
 import { clearDrafts } from '@/lib/chat';
+import { clearListingDrafts } from '@/lib/listingDraft';
 import { LinkRow, Panel, PanelSkeleton, formatDate, linkText, mutedText } from '@/components/settings/ui';
 
 type Counts = { listings: number; offers: number; bought: number; ratings: number };
@@ -49,6 +50,7 @@ export default function AccountSettingsPage() {
       return;
     }
     clearDrafts();
+    await clearListingDrafts();
     showToast('Logged out', 'success');
     router.push('/');
     router.refresh();
@@ -73,6 +75,7 @@ export default function AccountSettingsPage() {
     }
     await supabase.auth.signOut().catch(() => undefined);
     clearDrafts();
+    await clearListingDrafts();
     router.replace('/');
     router.refresh();
   };

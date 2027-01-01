@@ -10,7 +10,7 @@ import { useActionDialog } from '@/components/admin/ActionDialog';
 
 type Detail = {
   id: string; title: string; description: string | null; category: string; asking_price: number; product_age: string;
-  photos: string[]; availability_window: string | null; status: 'active' | 'sold' | 'removed'; removed_reason: string | null;
+  photos: string[]; availability_window: string | null; item_condition?: string | null; meetup_spot?: string | null; status: 'active' | 'sold' | 'removed'; removed_reason: string | null;
   flagged: boolean; flagged_words: string[]; created_at: string; active_since: string; people_chatting: number;
   seller: { id: string; name: string; banned: boolean; warning_count: number; items_sold: number };
   offers: { id: string; amount: number; status: string; created_at: string; bidder_id: string; bidder_name: string | null }[];
@@ -97,7 +97,7 @@ export default function ListingPanel({ id, onClose, onChanged }: { id: string; o
                 {item.removed_reason && <span className="text-xs text-slate-500">{{ seller: 'by the seller', admin: 'by a moderator', banned: 'seller banned', expired: 'expired' }[item.removed_reason]}</span>}
                 {item.flagged && <span className="badge-warning">flagged</span>}
               </div>
-              <p className="mt-1 text-xs text-slate-500">{item.category} · {item.product_age} · posted {formatDate(item.created_at)}</p>
+              <p className="mt-1 text-xs text-slate-500">{[item.category, item.item_condition, item.product_age].filter(Boolean).join(' · ')} · posted {formatDate(item.created_at)}</p>
               {item.flagged && item.flagged_words.length > 0 && (
                 <p className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-800 dark:text-amber-200">Mentions: {item.flagged_words.join(', ')}</p>
               )}
@@ -124,6 +124,9 @@ export default function ListingPanel({ id, onClose, onChanged }: { id: string; o
               </div>
             )}
             {item.description && <p className="whitespace-pre-wrap break-words">{item.description}</p>}
+            {(item.meetup_spot || item.availability_window) && (
+              <p className="break-words text-xs text-slate-500">Meet-up: {[item.meetup_spot, item.availability_window].filter(Boolean).join(', ')}</p>
+            )}
 
             <div>
               <h3 className={heading}>Seller</h3>

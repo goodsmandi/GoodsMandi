@@ -20,6 +20,7 @@ type Listing = {
   asking_price: number;
   category: string;
   product_age: string;
+  item_condition?: string | null;
   photos: string[];
   created_at: string;
   seller: Profile;
@@ -84,7 +85,7 @@ export default function ListingCard({ listing }: ListingCardProps) {
 
           <div className="flex items-center gap-2 mb-4">
             <span className="text-xs text-slate-600 dark:text-slate-400">
-              {listing.product_age}
+              {listing.item_condition ? `${listing.item_condition} · ${listing.product_age}` : listing.product_age}
             </span>
             <span className="text-xs text-slate-500">•</span>
             <span className="text-xs text-slate-600 dark:text-slate-400">
