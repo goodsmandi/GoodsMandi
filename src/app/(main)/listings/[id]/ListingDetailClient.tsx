@@ -24,6 +24,9 @@ type ListingDetail = {
   category: string;
   asking_price: number;
   product_age: string;
+  item_condition?: string | null;
+  meetup_spot?: string | null;
+  availability_window?: string | null;
   photos: string[] | null;
   status: 'active' | 'sold' | 'removed';
   selected_bidder_id: string | null;
@@ -127,7 +130,14 @@ export default function ListingDetailClient({ listing, categoryColor, serverUser
       {isSeller && (
         <div className="mb-6 flex flex-col gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
           <span className="font-medium text-emerald-700 dark:text-emerald-300">This is your listing</span>
-          {isActive && <DeleteListingButton listingId={listing.id} />}
+          {isActive && (
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/listings/${listing.id}/edit`} className="btn-secondary px-3 py-1.5 text-sm">
+                Edit listing
+              </Link>
+              <DeleteListingButton listingId={listing.id} />
+            </div>
+          )}
         </div>
       )}
 
@@ -204,6 +214,9 @@ export default function ListingDetailClient({ listing, categoryColor, serverUser
           <div className="glass-card p-5 sm:p-6">
             <div className="flex flex-wrap gap-2 mb-4">
               <span className={`px-2 py-0.5 rounded text-xs font-medium border border-slate-300 dark:border-slate-700 ${categoryColor}`}>{listing.category}</span>
+              {listing.item_condition && (
+                <span className="px-2 py-0.5 rounded text-xs font-medium bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">{listing.item_condition}</span>
+              )}
               <span className="px-2 py-0.5 rounded text-xs font-medium bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">{listing.product_age}</span>
             </div>
 
@@ -286,6 +299,20 @@ export default function ListingDetailClient({ listing, categoryColor, serverUser
                   </div>
                 </div>
               </Link>
+            </div>
+          )}
+
+          {(listing.meetup_spot || listing.availability_window) && (
+            <div className="glass-card p-5 sm:p-6">
+              <h3 className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-3">Meet-up</h3>
+              <dl className="space-y-1.5 text-sm">
+                {listing.meetup_spot && (
+                  <div className="flex gap-3"><dt className="w-14 shrink-0 text-slate-500">Place</dt><dd className="break-words text-slate-800 dark:text-slate-200">{listing.meetup_spot}</dd></div>
+                )}
+                {listing.availability_window && (
+                  <div className="flex gap-3"><dt className="w-14 shrink-0 text-slate-500">When</dt><dd className="break-words text-slate-800 dark:text-slate-200">{listing.availability_window}</dd></div>
+                )}
+              </dl>
             </div>
           )}
 
