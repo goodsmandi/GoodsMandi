@@ -60,7 +60,8 @@ export default async function MyListingsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {listings.map((listing) => (
-            <Link key={listing.id} href={`/listings/${listing.id}`} className={`block glass-card-hover rounded-lg overflow-hidden group flex flex-col h-full transition-all ${listing.status === 'removed' ? 'opacity-50 grayscale' : ''}`}>
+            <div key={listing.id} className="relative">
+            <Link href={`/listings/${listing.id}`} className={`block glass-card-hover rounded-lg overflow-hidden group flex flex-col h-full transition-all ${listing.status === 'removed' ? 'opacity-50 grayscale' : ''}`}>
               <div className="relative h-48 bg-slate-100 dark:bg-slate-800">
                 {listing.photos && listing.photos.length > 0 ? (
                   <Image 
@@ -102,6 +103,13 @@ export default async function MyListingsPage() {
                 </div>
               </div>
             </Link>
+            {/* Beside the card's own link, since a link can't hold another */}
+            {listing.status === 'active' && (
+              <Link href={`/listings/${listing.id}/edit`} aria-label={`Edit ${listing.title}`} className="btn-secondary absolute bottom-4 right-4 px-3 py-1 text-sm">
+                Edit
+              </Link>
+            )}
+            </div>
           ))}
         </div>
       )}

@@ -19,7 +19,6 @@ import {
   DESCRIPTION_MAX,
   ITEM_CONDITIONS,
   MEETUP_SPOT_MAX,
-  MEETUP_SUGGESTIONS,
   MEETUP_TIME_MAX,
   MEETUP_TIME_SUGGESTIONS,
   PRICE_MAX,
@@ -27,6 +26,7 @@ import {
   TITLE_MIN,
   findFlaggedWords,
 } from '@/lib/listingForm';
+import { MEETUP_PLACES } from '@/lib/chat';
 import { MAX_BID_MULTIPLE, highestAllowedBid, lowestBid } from '@/lib/bids';
 import { clearDraft, draftHasContent, loadDraft, saveDraft } from '@/lib/listingDraft';
 import { errorMessage, formatPrice, timeAgo } from '@/lib/utils';
@@ -222,6 +222,7 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
   const price = Number(askingPrice);
   const priceIsValid = askingPrice !== '' && Number.isInteger(price) && price > 0 && price <= PRICE_MAX;
   const flaggedWords = findFlaggedWords(`${title} ${description}`, PROHIBITED_KEYWORDS);
+  const meetupWords = findFlaggedWords(`${meetupSpot} ${meetupTime}`, PROHIBITED_KEYWORDS);
   const flaggedKey = flaggedWords.join(',');
   const showFlagWarning = flaggedWords.length > 0 && acknowledgedWords === flaggedKey;
 
@@ -243,6 +244,9 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
   };
   const missing = (Object.keys(done) as SectionKey[]).filter((key) => !done[key]);
   const requiredCount = Object.keys(done).length;
+
+  const jumpTo = (key: SectionKey) =>
+    document.getElementById(`sell-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   const scrollToTop = useCallback(() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), []);
 
@@ -280,6 +284,13 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
 
     if (!locked && missing.length > 0) {
       setShowMissing(true);
+      jumpTo(missing[0]);
+      return;
+    }
+
+    // The database refuses these, since nobody reviews the meet-up details
+    if (meetupWords.length > 0) {
+      setError(`Use the meet-up details only for a place and a time. They mention ${meetupWords.join(', ')}.`);
       scrollToTop();
       return;
     }
@@ -294,6 +305,8 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
     setLoading(true);
     const supabase = createClient();
     const uploadedPaths: string[] = [];
+    // Once the listing points at the new photos, a later hiccup must not delete them
+    let saved = false;
     const meetup = {
       meetup_spot: meetupSpot.trim() || null,
       availability_window: meetupTime.trim() || null,
@@ -309,8 +322,10 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
 
       if (locked) {
         setStatus('Saving...');
-        const { error: updateError } = await supabase.from('listings').update(meetup).eq('id', existing!.id);
+        const { data: updated, error: updateError } = await supabase
+          .from('listings').update(meetup).eq('id', existing!.id).select('id').maybeSingle();
         if (updateError) throw updateError;
+        if (!updated) throw new Error("This listing isn't available any more.");
         router.push(`/listings/${existing!.id}`);
         router.refresh();
         return;
@@ -330,14 +345,17 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
 
       if (isEdit) {
         setStatus('Saving changes...');
-        const { error: updateError } = await supabase.from('listings').update(details).eq('id', existing!.id);
+        const { data: updated, error: updateError } = await supabase
+          .from('listings').update(details).eq('id', existing!.id).select('id').maybeSingle();
         if (updateError) throw updateError;
+        if (!updated) throw new Error("This listing isn't available any more.");
+        saved = true;
         // Photos taken off the listing aren't needed any more
         const removed = existing!.photos
           .filter((url) => !photoUrls.includes(url))
           .map(storagePath)
           .filter((path): path is string => !!path);
-        if (removed.length > 0) await supabase.storage.from(PHOTO_BUCKET).remove(removed);
+        if (removed.length > 0) await supabase.storage.from(PHOTO_BUCKET).remove(removed).catch(() => undefined);
         router.push(`/listings/${existing!.id}`);
         router.refresh();
         return;
@@ -350,17 +368,18 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
         .select('id')
         .single();
       if (insertError) throw insertError;
+      saved = true;
 
       await clearDraft(userId);
       router.push(`/listings/${newListing.id}`);
       router.refresh();
     } catch (err) {
       // Don't leave orphaned photos in storage when nothing was saved
-      if (uploadedPaths.length > 0) {
-        await supabase.storage.from(PHOTO_BUCKET).remove(uploadedPaths);
+      if (!saved && uploadedPaths.length > 0) {
+        await supabase.storage.from(PHOTO_BUCKET).remove(uploadedPaths).catch(() => undefined);
       }
       const fallback = isEdit ? "Couldn't save your changes. Please try again." : "Couldn't publish your listing. Please try again.";
-      setError(`${errorMessage(err, fallback)}${isEdit ? '' : ' Your listing is still saved on this device.'}`);
+      setError(`${errorMessage(err, fallback)}${draftSaved ? ' Your draft is still saved on this device.' : ''}`);
       scrollToTop();
       setLoading(false);
       setStatus('');
@@ -384,10 +403,16 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
     setDescription((current) => {
       const base = current.trim();
       if (base.toLowerCase().includes(snippet.toLowerCase())) return current;
-      const next = base ? `${base.replace(/[.,;]?$/, '.')} ${snippet}.` : `${snippet}.`;
-      return next.slice(0, DESCRIPTION_MAX);
+      const next = base ? `${/[.!?]$/.test(base) ? base : `${base.replace(/[,;]$/, '')}.`} ${snippet}.` : `${snippet}.`;
+      return next.length > DESCRIPTION_MAX ? current : next;
     });
   };
+
+  // Shown under each unfinished field after a first try at publishing
+  const needed = (key: SectionKey) =>
+    showMissing && !done[key] && !locked ? (
+      <p className="text-sm text-red-600 dark:text-red-400">Add {missingLabels[key]}.</p>
+    ) : null;
 
   const submitLabel = loading
     ? isEdit ? 'Saving...' : 'Publishing...'
@@ -434,7 +459,13 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
 
             {showMissing && missing.length > 0 && (
               <div role="alert" className="rounded-md border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
-                Almost there. Still needed: {missing.map((key) => missingLabels[key]).join(', ')}.
+                Still needed:{' '}
+                {missing.map((key, i) => (
+                  <span key={key}>
+                    {i > 0 && ', '}
+                    <button type="button" onClick={() => jumpTo(key)} className="font-medium underline">{missingLabels[key]}</button>
+                  </span>
+                ))}.
               </div>
             )}
 
@@ -449,19 +480,20 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
             <fieldset disabled={loading} className="space-y-8">
               <fieldset disabled={locked} className={`space-y-8 ${locked ? 'opacity-60' : ''}`}>
                 {/* 1. Photos */}
-                <section className="space-y-3">
+                <section id="sell-photos" className="scroll-mt-24 space-y-3">
                   <StepHeading number={1} title="Photos" done={done.photos} />
                   <p className="text-xs text-slate-500">
                     Up to 5. The first one is the cover, so make it the whole item in good light. Add close-ups of any
                     marks or damage. Anyone can see photos, even without logging in, so leave out faces and phone numbers.
                   </p>
                   <PhotoUpload photos={photos} onChange={setPhotos} disabled={loading || locked} />
+                  {needed('photos')}
                 </section>
 
                 {/* 2. Title and category */}
                 <section className="space-y-3">
                   <StepHeading number={2} title="What are you selling?" done={done.title && done.category} />
-                  <div className="space-y-1.5">
+                  <div id="sell-title" className="scroll-mt-24 space-y-1.5">
                     <div className="flex items-baseline justify-between">
                       <label htmlFor="title" className="text-sm font-medium text-slate-800 dark:text-slate-200">Title</label>
                       <span className="text-xs text-slate-500">{title.length}/{TITLE_MAX}</span>
@@ -476,9 +508,10 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
                       onChange={(e) => setTitle(e.target.value)}
                     />
                     <p className="text-xs text-slate-500">Brand, model and one key detail work best. Buyers search by these words.</p>
+                    {needed('title')}
                   </div>
 
-                  <div className="space-y-1.5">
+                  <div id="sell-category" className="scroll-mt-24 space-y-1.5">
                     <p id="category-label" className="text-sm font-medium text-slate-800 dark:text-slate-200">Category</p>
                     <div role="radiogroup" aria-labelledby="category-label" className="grid grid-cols-2 gap-2">
                       {[...LISTING_CATEGORIES, CATEGORY_OTHER].map((cat) => (
@@ -511,11 +544,12 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
                         </p>
                       </div>
                     )}
+                    {needed('category')}
                   </div>
                 </section>
 
                 {/* 3. Price */}
-                <section className="space-y-3">
+                <section id="sell-price" className="scroll-mt-24 space-y-3">
                   <StepHeading number={3} title="Price" done={done.price} htmlFor="price" />
                   <div className="relative sm:w-56">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 dark:text-slate-400">₹</span>
@@ -531,12 +565,15 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
                       onChange={(e) => setAskingPrice(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     />
                   </div>
-                  <PriceHelp
-                    title={title}
-                    category={category}
-                    excludeId={existing?.id}
-                    onUsePrice={(value) => setAskingPrice(String(Math.min(value, PRICE_MAX)))}
-                  />
+                  {needed('price')}
+                  {!locked && (
+                    <PriceHelp
+                      title={title}
+                      category={category}
+                      userId={userId}
+                      onUsePrice={(value) => setAskingPrice(String(Math.min(Math.round(value), PRICE_MAX)))}
+                    />
+                  )}
                   <div className="rounded-md border border-slate-200 dark:border-slate-800 px-3 py-2.5 text-xs text-slate-600 dark:text-slate-400 space-y-1">
                     <p className="font-medium text-slate-800 dark:text-slate-200">How bidding works</p>
                     <p>
@@ -545,7 +582,7 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
                         : <>Buyers can bid from {minPercent}% of your price up to {MAX_BID_MULTIPLE} times it.</>}{' '}
                       A bid doesn&apos;t have to beat the highest one.
                     </p>
-                    <p>Bids are public: logged-in students see every bid and who placed it. Visitors only see the highest bid.</p>
+                    <p>Bids are public: logged-in students see every bid and who placed it. Visitors only see the highest bid and the number of bids.</p>
                     <p>You choose which bid to accept, whenever you like. Nothing is sold until you do.</p>
                   </div>
                 </section>
@@ -553,7 +590,7 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
                 {/* 4. Condition and age */}
                 <section className="space-y-3">
                   <StepHeading number={4} title="Condition and age" done={done.condition && done.age} />
-                  <div className="space-y-1.5">
+                  <div id="sell-condition" className="scroll-mt-24 space-y-1.5">
                     <p id="condition-label" className="text-sm font-medium text-slate-800 dark:text-slate-200">Condition</p>
                     <div role="radiogroup" aria-labelledby="condition-label" className="grid grid-cols-2 gap-2">
                       {ITEM_CONDITIONS.map((option) => (
@@ -570,9 +607,10 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
                         </button>
                       ))}
                     </div>
+                    {needed('condition')}
                   </div>
 
-                  <div className="space-y-1.5">
+                  <div id="sell-age" className="scroll-mt-24 space-y-1.5">
                     <p id="age-label" className="text-sm font-medium text-slate-800 dark:text-slate-200">How old is it?</p>
                     <div role="radiogroup" aria-labelledby="age-label" className="flex flex-wrap gap-2">
                       {[...PRODUCT_AGE_BRACKETS, PRODUCT_AGE_OTHER].map((age) => (
@@ -600,6 +638,7 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
                         autoFocus={!existingIsCustomAge}
                       />
                     )}
+                    {needed('age')}
                   </div>
                 </section>
 
@@ -653,7 +692,7 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
                       onChange={(e) => setMeetupSpot(e.target.value)}
                     />
                     <div className="flex flex-wrap gap-1.5">
-                      {MEETUP_SUGGESTIONS.map((spot) => (
+                      {MEETUP_PLACES.map((spot) => (
                         <button key={spot} type="button" onClick={() => setMeetupSpot(spot)} className={smallChip} aria-pressed={meetupSpot === spot}>
                           {spot}
                         </button>
@@ -726,7 +765,7 @@ export default function ListingForm({ userId, sellerName, existing, lockedByBids
 
         {/* Desktop: the preview sits beside the form */}
         <aside className="hidden lg:col-span-2 lg:block">
-          <div className="sticky top-24">
+          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pb-2">
             <p className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">Preview</p>
             <ListingPreview data={previewData} />
           </div>

@@ -17,6 +17,7 @@ export type BrowseListing = {
   asking_price: number;
   category: string;
   product_age: string;
+  item_condition?: string | null;
   photos: string[];
   status: string;
   created_at: string;

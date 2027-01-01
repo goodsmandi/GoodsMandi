@@ -17,8 +17,6 @@ export const ITEM_CONDITIONS = [
 
 export type ItemCondition = (typeof ITEM_CONDITIONS)[number]['value'];
 
-// Tap to fill; sellers can still type any place
-export const MEETUP_SUGGESTIONS = ['Library', 'Main gate', 'Hostel gate', 'Food court', 'Academic block', 'Parking'] as const;
 export const MEETUP_TIME_SUGGESTIONS = ['Weekdays after 4 pm', 'Evenings', 'Weekends', 'Any time, message me'] as const;
 
 // Whole-word match, so "drum" doesn't trip "rum" and "begun" doesn't trip "gun"

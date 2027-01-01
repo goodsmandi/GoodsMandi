@@ -55,7 +55,7 @@ INSERT INTO public.listings (id, seller_id, title, category, asking_price, produ
     ('70000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', 'Desk lamp', 'Appliances', 500, '1-2 years', 'Good', 'active'),
     ('70000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000b', 'Kettle', 'Appliances', 400, '1-2 years', 'Good', 'active');
 
-SELECT plan(12);
+SELECT plan(19);
 
 SELECT is(
     tests.run_as('00000000-0000-0000-0000-00000000000b',
@@ -123,6 +123,31 @@ SELECT is(
     tests.value_as('00000000-0000-0000-0000-00000000000c',
         $$SELECT meetup_spot FROM public.listings WHERE id = '70000000-0000-0000-0000-000000000002'$$),
     'Main gate', 'logged-in students can see the meet-up spot');
+
+-- 20270103150000_listing_details.sql
+SELECT is(
+    tests.run_as('00000000-0000-0000-0000-00000000000b',
+        $$UPDATE public.listings SET meetup_spot = 'Beer shop' WHERE id = '70000000-0000-0000-0000-000000000002'$$),
+    'Use the meet-up details only for a place and a time.', 'a prohibited word in the meet-up place is refused');
+SELECT is(
+    tests.run_as('00000000-0000-0000-0000-00000000000b',
+        $$UPDATE public.listings SET availability_window = 'After beer' WHERE id = '70000000-0000-0000-0000-000000000002'$$),
+    'Use the meet-up details only for a place and a time.', 'and in the meet-up time');
+SELECT is(
+    tests.run_as('00000000-0000-0000-0000-00000000000b',
+        $$UPDATE public.listings SET title = 'Beer mug' WHERE id = '70000000-0000-0000-0000-000000000001'$$),
+    'ok', 'the title can still be edited with one');
+SELECT ok((SELECT flagged FROM public.listings WHERE id = '70000000-0000-0000-0000-000000000001'), 'and is flagged for review as before');
+SELECT is(
+    tests.value_as('00000000-0000-0000-0000-00000000000c',
+        $$SELECT item_condition FROM search_listings() WHERE id = '70000000-0000-0000-0000-000000000002'$$),
+    'Good', 'Browse returns the condition');
+SELECT ok(NOT has_function_privilege('anon', 'public.search_listings(text,text,text,integer,integer)', 'EXECUTE'), 'visitors still cannot call search_listings');
+UPDATE public.profiles SET is_admin = true WHERE id = '00000000-0000-0000-0000-00000000000c';
+SELECT is(
+    tests.value_as('00000000-0000-0000-0000-00000000000c',
+        $$SELECT (admin_get_listing('70000000-0000-0000-0000-000000000002') ->> 'item_condition') || '|' || (admin_get_listing('70000000-0000-0000-0000-000000000002') ->> 'meetup_spot')$$),
+    'Good|Main gate', 'admins see the condition and the meet-up place');
 
 SELECT * FROM finish();
 ROLLBACK;

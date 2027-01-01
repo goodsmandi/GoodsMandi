@@ -57,23 +57,42 @@ async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) 
   });
 }
 
+// Photos are kept apart from the text, so typing doesn't write megabytes of photos again
+const photosKey = (userId: string) => `${userId}:photos`;
+let storedPhotos: { userId: string; photos: File[] } | null = null;
+const samePhotos = (a: File[], b: File[]) => a.length === b.length && a.every((file, i) => file === b[i]);
+
 export async function loadDraft(userId: string): Promise<ListingDraft | null> {
-  const draft = await run<ListingDraft | undefined>('readonly', (store) => store.get(userId));
-  if (!draft) return null;
-  if (Date.now() - draft.savedAt > MAX_AGE_MS) {
+  const fields = await run<Omit<ListingDraft, 'photos'> | undefined>('readonly', (store) => store.get(userId));
+  if (!fields) return null;
+  if (Date.now() - fields.savedAt > MAX_AGE_MS) {
     await clearDraft(userId);
     return null;
   }
-  return draft;
+  const photos = (await run<File[] | undefined>('readonly', (store) => store.get(photosKey(userId)))) ?? [];
+  storedPhotos = { userId, photos };
+  return { ...fields, photos };
 }
 
 export async function saveDraft(userId: string, draft: Omit<ListingDraft, 'savedAt'>): Promise<boolean> {
-  const result = await run('readwrite', (store) => store.put({ ...draft, savedAt: Date.now() }, userId));
-  return result !== null;
+  const { photos, ...fields } = draft;
+  if (storedPhotos?.userId !== userId || !samePhotos(storedPhotos.photos, photos)) {
+    if ((await run('readwrite', (store) => store.put(photos, photosKey(userId)))) === null) return false;
+    storedPhotos = { userId, photos };
+  }
+  return (await run('readwrite', (store) => store.put({ ...fields, savedAt: Date.now() }, userId))) !== null;
 }
 
 export async function clearDraft(userId: string): Promise<void> {
+  storedPhotos = null;
   await run('readwrite', (store) => store.delete(userId));
+  await run('readwrite', (store) => store.delete(photosKey(userId)));
+}
+
+/** On logout, so the next person on this device doesn't find them */
+export async function clearListingDrafts(): Promise<void> {
+  storedPhotos = null;
+  await run('readwrite', (store) => store.clear());
 }
 
 export function draftHasContent(draft: Omit<ListingDraft, 'savedAt'>, prefilledDescription = ''): boolean {

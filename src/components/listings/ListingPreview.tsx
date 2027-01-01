@@ -57,6 +57,9 @@ export default function ListingPreview({ data }: { data: PreviewData }) {
                 {data.price ? formatPrice(data.price) : '₹ --'}
               </span>
             </div>
+            {data.description.trim() && (
+              <p className="mb-2 line-clamp-2 break-words text-sm text-slate-600 dark:text-slate-400">{data.description.trim()}</p>
+            )}
             <p className="mb-2 text-sm text-slate-600 dark:text-slate-400">No bids yet</p>
             <p className="text-xs text-slate-600 dark:text-slate-400">
               {[data.condition, data.productAge].filter(Boolean).join(' · ') || 'Condition and age'} · just now

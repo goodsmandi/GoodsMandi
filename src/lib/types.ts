@@ -25,6 +25,8 @@ export type Listing = {
   product_age: string;
   photos: string[];
   availability_window: string | null;
+  item_condition: string | null;
+  meetup_spot: string | null;
   status: 'active' | 'sold' | 'removed';
   selected_bidder_id: string | null;
   backup_bidder_id: string | null;
