@@ -23,7 +23,7 @@ const TABS: { id: Tab; label: string; empty: string }[] = [
   { id: 'archived', label: 'Archived', empty: 'No archived chats. Archive one from its menu to tidy this list.' },
 ];
 
-const OFFER_LABELS = { pending: 'Offer', selected: 'Accepted', backup: 'Backup', rejected: 'Not accepted' } as const;
+const OFFER_LABELS = { pending: 'Bid', selected: 'Accepted', backup: 'Backup', rejected: 'Not accepted' } as const;
 
 const MESSAGE_HITS = 15;
 type MessageHit = { id: string; listing_id: string; sender_id: string; recipient_id: string; message_text: string; created_at: string };
@@ -260,7 +260,7 @@ export default function ConversationList() {
             </div>
             <h2 className="text-base font-medium text-slate-900 dark:text-white mb-2">No messages yet</h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 mb-5 max-w-xs mx-auto">
-              When you make an offer or someone makes one on your item, you can chat with them here.
+              When you bid on an item or someone bids on yours, you can chat with them here.
             </p>
             <Link href="/listings" className="btn-primary">
               Browse listings

@@ -135,7 +135,7 @@ export default function NotificationsBell({ unread, onOpen }: { unread: number; 
               <div className="px-4 py-8 text-center">
                 <p className="text-sm font-medium text-slate-900 dark:text-white">Nothing yet</p>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                  Offers on your items, accepted offers and new messages show up here.
+                  Bids on your items, accepted bids and new messages show up here.
                 </p>
               </div>
             ) : (

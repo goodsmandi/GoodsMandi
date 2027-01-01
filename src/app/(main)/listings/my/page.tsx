@@ -2,7 +2,14 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { bidSummaryText } from '@/lib/bids';
 import { formatPrice, timeAgo } from '@/lib/utils';
+
+// Waiting bids on one of your own items
+function bidText(bids: { bid_amount: number; status: string }[] | null) {
+  const open = (bids ?? []).filter((b) => b.status === 'pending').map((b) => Number(b.bid_amount));
+  return bidSummaryText(open.length, open.length > 0 ? Math.max(...open) : null);
+}
 
 export default async function MyListingsPage() {
   const supabase = await createClient();
@@ -15,7 +22,7 @@ export default async function MyListingsPage() {
 
   const { data: rawListings } = await supabase
     .from('listings')
-    .select('*')
+    .select('*, bids(bid_amount, status)')
     .eq('seller_id', user.id)
     .order('created_at', { ascending: false });
 
@@ -86,6 +93,10 @@ export default async function MyListingsPage() {
                   <div className="text-sm text-slate-500">{timeAgo(listing.created_at)}</div>
                 </div>
                 
+                {listing.status === 'active' && (
+                  <p className="mb-4 text-sm font-medium text-slate-700 dark:text-slate-300">{bidText(listing.bids)}</p>
+                )}
+
                 <div className="mt-auto flex gap-2">
                   <span className="badge-neutral py-1 px-3 text-xs">{listing.category}</span>
                 </div>

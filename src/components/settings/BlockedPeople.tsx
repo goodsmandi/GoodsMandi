@@ -46,7 +46,7 @@ export default function BlockedPeople() {
   };
 
   return (
-    <Panel title="Blocked people" intro="They can't message you or make offers on your items, and you can't message them. They aren't told." flush>
+    <Panel title="Blocked people" intro="They can't message you or bid on your items, and you can't message them. They aren't told." flush>
       {!people ? (
         <div className="px-5 py-4"><div className="skeleton h-8 w-1/2" /></div>
       ) : people.length === 0 ? (

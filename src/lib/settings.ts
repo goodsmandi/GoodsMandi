@@ -39,16 +39,17 @@ export const OPTIONAL_NOTIFICATIONS: { title: string; options: NotificationOptio
   {
     title: 'When you sell',
     options: [
-      { kind: 'new_offer', label: 'New offers', detail: 'A student makes an offer on one of your items.' },
-      { kind: 'offer_changed', label: 'Changed offers', detail: 'A buyer raises or lowers an offer they already made.' },
+      { kind: 'new_offer', label: 'New bids', detail: 'A student bids on one of your items.' },
+      { kind: 'offer_changed', label: 'Changed bids', detail: 'A buyer raises or lowers a bid they already placed.' },
       { kind: 'listing_expired', label: 'Expired listings', detail: 'An item comes down after 60 days, and you can renew it.' },
     ],
   },
   {
     title: 'When you buy',
     options: [
-      { kind: 'listing_sold', label: 'Sold to someone else', detail: 'An item you made an offer on goes to another buyer.' },
-      { kind: 'listing_relisted', label: 'Back up for sale', detail: 'A sale fell through and your offer is open again.' },
+      { kind: 'outbid', label: 'Someone bids more than you', detail: 'You had the highest bid on an item and another student went above it.' },
+      { kind: 'listing_sold', label: 'Sold to someone else', detail: 'An item you bid on goes to another buyer.' },
+      { kind: 'listing_relisted', label: 'Back up for sale', detail: 'A sale fell through and your bid is open again.' },
     ],
   },
 ];
@@ -56,7 +57,7 @@ export const OPTIONAL_NOTIFICATIONS: { title: string; options: NotificationOptio
 export const OPTIONAL_NOTIFICATION_COUNT = OPTIONAL_NOTIFICATIONS.reduce((n, g) => n + g.options.length, 0);
 
 export const ALWAYS_ON_NOTIFICATIONS = [
-  'Your offer is accepted, or you become the backup buyer',
+  'Your bid is accepted, or you become the backup buyer',
   'A seller or buyer cancels a deal with you',
   'Warnings, restrictions, and listings a moderator takes down or puts back',
   'Messages from the GoodsMandi team, and replies to your reports and privacy requests',

@@ -21,9 +21,9 @@ export const SUPPORT_EMAIL = 'goodsmandi.support@gmail.com';
 // again. It is stored with each person's consent, so we can show what they agreed to.
 // Everyone whose latest consent has another version is asked to agree again
 // (src/components/layout/ConsentCheck.tsx). It covers the Terms too.
-export const PRIVACY_NOTICE_VERSION = '2026-12-30-2';
+export const PRIVACY_NOTICE_VERSION = '2027-01-01';
 export const PRIVACY_NOTICE_DATE = 'January 1, 2027';
-export const TERMS_DATE = 'December 30, 2026';
+export const TERMS_DATE = 'January 1, 2027';
 
 // The email service that sends sign-up and password emails
 export const EMAIL_PROVIDER = 'Resend';

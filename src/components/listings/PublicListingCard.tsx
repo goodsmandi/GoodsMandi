@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { PublicListing } from '@/lib/publicListings';
+import { bidSummaryText } from '@/lib/bids';
 import { formatPrice } from '@/lib/utils';
 
 // The card for people who aren't logged in: no seller, description or age
@@ -22,6 +23,9 @@ export default function PublicListingCard({ listing }: { listing: PublicListing 
           <span className="font-semibold text-slate-900 dark:text-white whitespace-nowrap">{formatPrice(listing.asking_price)}</span>
         </div>
         <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{listing.category}</p>
+        <p className={`mt-2 text-sm ${listing.bid_count ? 'font-medium text-brand-700 dark:text-brand-400' : 'text-slate-600 dark:text-slate-400'}`}>
+          {bidSummaryText(listing.bid_count, listing.highest_bid)}
+        </p>
       </div>
     </Link>
   );

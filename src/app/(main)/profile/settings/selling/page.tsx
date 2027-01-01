@@ -45,14 +45,14 @@ export default function SellingSettingsPage() {
           }
         />
         <LinkRow href="/profile/settings/privacy" label="Who can see your items" detail="Choose whether people who aren't logged in can see them." />
-        <LinkRow href="/profile/settings/notifications" label="Offer notifications" detail="Choose which offers you hear about." />
+        <LinkRow href="/profile/settings/notifications" label="Bid notifications" detail="Choose which bids you hear about." />
       </Panel>
 
       <Panel title="How selling works">
         <ul className={`ml-5 list-disc space-y-1 ${mutedText}`}>
-          <li>Buyers can offer from {Math.round(MIN_BID_PERCENTAGE * 100)}% of your price. You choose which offer to accept.</li>
+          <li>Buyers can bid from {Math.round(MIN_BID_PERCENTAGE * 100)}% of your price. Everyone logged in sees the bids, and you choose which one to accept.</li>
           <li>You can have 20 items for sale at once and post 10 a day.</li>
-          <li>An item comes down after 60 days if it has had no offers for the last 14. You can renew it in one tap.</li>
+          <li>An item comes down after 60 days if it has had no bids for the last 14. You can renew it in one tap.</li>
         </ul>
       </Panel>
     </>

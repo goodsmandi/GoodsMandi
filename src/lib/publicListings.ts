@@ -1,5 +1,5 @@
 // What people who aren't logged in can see of a listing: see
-// supabase/migrations/20261230120000_public_listings.sql. Never add seller details here.
+// public_listings() in supabase/migrations/20270102150000_public_bids.sql. Never add seller details here.
 import { createClient } from '@/lib/supabase/server';
 
 export type PublicListing = {
@@ -8,6 +8,9 @@ export type PublicListing = {
   asking_price: number;
   category: string;
   photos: string[] | null;
+  bid_count: number;
+  /** Null when there are no bids. Who placed them is never sent. */
+  highest_bid: number | null;
   total_count: number;
 };
 

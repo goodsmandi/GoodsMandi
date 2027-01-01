@@ -145,7 +145,7 @@ export default async function OwnProfilePage() {
             chip="bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400"
             icon={<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>}
           >
-            Your offers
+            Your bids
           </SectionTitle>
 
           {offers.length > 0 ? (
@@ -158,7 +158,7 @@ export default async function OwnProfilePage() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-slate-900 dark:text-slate-100">{offer.listing?.title ?? 'Listing no longer available'}</div>
                       <div className="text-xs text-slate-500">
-                        You offered {formatPrice(offer.bid_amount)} · {timeAgo(offer.created_at)}
+                        You bid {formatPrice(offer.bid_amount)} · {timeAgo(offer.created_at)}
                       </div>
                     </div>
                     <span className={`${badge.className} shrink-0`}>{badge.label}</span>
@@ -179,8 +179,8 @@ export default async function OwnProfilePage() {
             </ul>
           ) : (
             <div className="glass-card border-dashed px-4 py-10 text-center">
-              <p className="font-medium text-slate-900 dark:text-white">No offers yet</p>
-              <p className="mt-1 mb-4 text-sm text-slate-600 dark:text-slate-400">Find something you like and make an offer.</p>
+              <p className="font-medium text-slate-900 dark:text-white">No bids yet</p>
+              <p className="mt-1 mb-4 text-sm text-slate-600 dark:text-slate-400">Find something you like and place a bid.</p>
               <Link href="/listings" className="btn-secondary">Browse listings</Link>
             </div>
           )}
