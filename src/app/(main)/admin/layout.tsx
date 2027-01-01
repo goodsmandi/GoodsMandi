@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getDashboard } from '@/lib/adminData';
 import AdminNav from '@/components/admin/AdminNav';
+import GlobalSearch from '@/components/admin/GlobalSearch';
 
 export const metadata = { title: 'Admin | GoodsMandi' };
 
@@ -21,9 +22,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Admin</h1>
-        <p className="mt-1 text-slate-600 dark:text-slate-400">Run GoodsMandi: people, listings, reports and privacy requests.</p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Admin</h1>
+        <GlobalSearch />
       </div>
       <AdminNav
         badges={{

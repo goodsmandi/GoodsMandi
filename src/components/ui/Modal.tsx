@@ -36,7 +36,7 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
         aria-hidden="true"
       />
       
-      <div className="glass-card relative w-full max-w-lg transform overflow-hidden rounded-lg p-6 text-left shadow-2xl transition-all sm:my-8 sm:w-full animate-[scale-in_0.2s_ease-out]">
+      <div role="dialog" aria-modal="true" aria-label={title} className="glass-card relative w-full max-w-lg transform overflow-hidden rounded-lg p-6 text-left shadow-2xl transition-all sm:my-8 sm:w-full animate-[scale-in_0.2s_ease-out]">
         <div className="flex items-center justify-between mb-5">
           <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
             {title}
