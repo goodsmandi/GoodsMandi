@@ -28,6 +28,8 @@ export default function BidModal({ listing, isOpen, onClose }: BidModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [existingBid, setExistingBid] = useState<ExistingBid | null>(null);
   const [checkingBid, setCheckingBid] = useState(true);
+  // Bids used on this item before withdrawing. Bidding again carries on from there.
+  const [withdrawnAttempts, setWithdrawnAttempts] = useState(0);
 
   const askingPrice = Number(listing.asking_price);
   const minBid = lowestBid(askingPrice);
@@ -59,8 +61,15 @@ export default function BidModal({ listing, isOpen, onClose }: BidModalProps) {
           .eq('bidder_id', userData.user.id)
           .maybeSingle();
 
+        let used = 0;
+        if (!bid) {
+          const { data } = await supabase.rpc('my_withdrawn_bid_attempts', { p_listing: listing.id });
+          used = Number(data ?? 0);
+        }
+
         if (cancelled) return;
         setExistingBid(bid);
+        setWithdrawnAttempts(used);
         setBidAmount(bid ? String(Math.round(Number(bid.bid_amount))) : '');
       } catch {
         // Not critical: worst case they see the "new bid" form
@@ -83,9 +92,12 @@ export default function BidModal({ listing, isOpen, onClose }: BidModalProps) {
     return () => document.removeEventListener('keydown', onKey);
   }, [isOpen, loading, onClose]);
 
-  // The first bid counts as attempt 1
-  const changesLeft = MAX_BID_CHANGES - ((existingBid?.bid_attempts ?? 1) - 1);
-  const isMaxedOut = changesLeft <= 0;
+  // The first bid counts as attempt 1. A new bid after a withdrawal counts as a change,
+  // so it can still be placed with no changes left after it, but not past that.
+  const changesLeft = existingBid
+    ? MAX_BID_CHANGES - (existingBid.bid_attempts - 1)
+    : MAX_BID_CHANGES - withdrawnAttempts;
+  const isMaxedOut = existingBid ? changesLeft <= 0 : changesLeft < 0;
   const isLocked = !!existingBid && existingBid.status !== 'pending';
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -146,7 +158,7 @@ export default function BidModal({ listing, isOpen, onClose }: BidModalProps) {
   const canWithdraw = !!existingBid && existingBid.status === 'pending';
 
   const handleWithdraw = async () => {
-    if (!confirm('Withdraw your bid? It disappears from the list.')) return;
+    if (!confirm('Withdraw your bid? It disappears from the list. If you bid here again, that counts as one of your changes.')) return;
     setError(null);
     setLoading(true);
     try {
@@ -195,7 +207,9 @@ export default function BidModal({ listing, isOpen, onClose }: BidModalProps) {
             <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
               {isLocked
                 ? `The seller has already responded to your bid of ${formatPrice(Number(existingBid?.bid_amount))}.`
-                : `You've changed your bid ${MAX_BID_CHANGES} times, which is the limit. Your bid of ${formatPrice(Number(existingBid?.bid_amount))} stands.`}
+                : existingBid
+                  ? `You've changed your bid ${MAX_BID_CHANGES} times, which is the limit. Your bid of ${formatPrice(Number(existingBid.bid_amount))} stands.`
+                  : `You've already changed your bid ${MAX_BID_CHANGES} times on this item and then withdrew it, so you can't bid on it again.`}
             </div>
             {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
             <button type="button" onClick={onClose} className="btn-secondary w-full" disabled={loading}>
@@ -274,7 +288,9 @@ export default function BidModal({ listing, isOpen, onClose }: BidModalProps) {
             <p className="text-xs text-slate-500">
               {existingBid
                 ? `You can change your bid ${changesLeft} more time${changesLeft === 1 ? '' : 's'}.`
-                : `You can change your bid up to ${MAX_BID_CHANGES} times. Other students see your name and your bid.`}
+                : withdrawnAttempts > 0
+                  ? `You withdrew a bid here before, so this counts as a change. You can change it ${changesLeft} more time${changesLeft === 1 ? '' : 's'} after this. Other students see your name and your bid.`
+                  : `You can change your bid up to ${MAX_BID_CHANGES} times. Other students see your name and your bid.`}
             </p>
 
             {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}

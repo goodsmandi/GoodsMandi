@@ -79,7 +79,7 @@ UPDATE public.profiles SET name = n FROM (VALUES
     ('00000000-0000-0000-0000-00000000000b'::uuid, 'Bina'), ('00000000-0000-0000-0000-00000000000c', 'Chitra'), ('00000000-0000-0000-0000-00000000000d', 'Dev'), ('00000000-0000-0000-0000-00000000000e', 'Esha')
 ) v(uid, n) WHERE id = uid;
 
-SELECT plan(45);
+SELECT plan(51);
 
 INSERT INTO public.listings (id, seller_id, title, category, asking_price, product_age) VALUES
     ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', 'Cycle', 'Cycles & Transport', 1000, '1-2 years'),
@@ -202,6 +202,26 @@ SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000a',
 SELECT is(tests.value_as('00000000-0000-0000-0000-00000000000a',
     $$SELECT count(*) FROM listing_bids('50000000-0000-0000-0000-000000000001')$$),
     '2', 'a withdrawn bid is gone from the list');
+-- Withdrawing and bidding again doesn't give fresh changes
+SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$INSERT INTO bids (listing_id, bidder_id, bid_amount) VALUES ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 710)$$),
+    'ok', 'a withdrawn bidder can bid again');
+SELECT is((SELECT bid_attempts FROM bids WHERE listing_id = '50000000-0000-0000-0000-000000000001' AND bidder_id = '00000000-0000-0000-0000-00000000000a'),
+    2, 'and that counts as a change');
+UPDATE bids SET bid_attempts = 6 WHERE listing_id = '50000000-0000-0000-0000-000000000001' AND bidder_id = '00000000-0000-0000-0000-00000000000a';
+SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$SELECT withdraw_offer('50000000-0000-0000-0000-000000000001')$$),
+    'ok', 'a bid with no changes left can still be withdrawn');
+SELECT is(tests.value_as('00000000-0000-0000-0000-00000000000a',
+    $$SELECT my_withdrawn_bid_attempts('50000000-0000-0000-0000-000000000001')$$),
+    '6', 'the bidder can see how many bids they used');
+SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$INSERT INTO bids (listing_id, bidder_id, bid_amount) VALUES ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 720)$$),
+    'You have already changed your bid 5 times on this listing, so you can''t bid on it again.',
+    'but cannot get fresh changes by withdrawing and bidding again');
+SELECT is(tests.value_as('00000000-0000-0000-0000-00000000000c',
+    $$SELECT count(*) FROM bid_withdrawals$$),
+    'ERROR: permission denied for table bid_withdrawals', 'nobody can read the withdrawals table directly');
 SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000b',
     $$SELECT accept_offer((SELECT id FROM bids WHERE bidder_id = '00000000-0000-0000-0000-00000000000c'))$$),
     'ok', 'the seller can accept a bid that is not first');
