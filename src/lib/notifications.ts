@@ -21,7 +21,8 @@ export type NotificationKind =
   | 'listing_restored'
   | 'buyer_cancelled_relisted'
   | 'buyer_cancelled_promoted'
-  | 'moderator_message';
+  | 'moderator_message'
+  | 'meetup_update';
 
 export const NOTIFICATION_COLUMNS =
   'id, kind, listing_id, actor_id, message, read_at, created_at, actor:profiles!actor_id(name), listing:listings(title)';
@@ -79,6 +80,8 @@ export function notificationText(n: AppNotification): string {
       return `${who} cancelled their purchase of ${item}. It is back up for sale.`;
     case 'buyer_cancelled_promoted':
       return `${who} cancelled their purchase of ${item}. Your backup buyer has it now.`;
+    case 'meetup_update':
+      return `${who} answered or changed your meet-up plan for ${item}.`;
     case 'moderator_message':
       return `Message from the GoodsMandi team: ${n.message?.trim() || 'Please check your listings.'}`;
     case 'privacy_request_update':
@@ -89,7 +92,7 @@ export function notificationText(n: AppNotification): string {
 }
 
 export function notificationHref(n: AppNotification): string {
-  if (n.kind === 'new_message' && n.listing_id && n.actor_id) {
+  if ((n.kind === 'new_message' || n.kind === 'meetup_update') && n.listing_id && n.actor_id) {
     return `/chat/${n.listing_id}/${n.actor_id}`;
   }
   if (n.kind === 'privacy_request_update') return '/privacy/request';

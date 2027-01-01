@@ -15,6 +15,8 @@ export type ReportChatMessage = {
   text: string;
   photo: string | null;
   at: string;
+  /** Missing on reports made before messages could be edited */
+  edited?: boolean;
   reported: boolean;
 };
 
@@ -98,6 +100,7 @@ export default function ReportEvidence({ chatContext, evidencePaths, reporterNam
                   </span>
                   <span>{m.from === 'reported' ? 'reported person' : 'reporter'}</span>
                   <span>{new Date(m.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                  {m.edited && <span>edited after sending</span>}
                   {m.reported && <span className="rounded bg-red-500/20 px-1.5 py-0.5 font-semibold text-red-700 dark:text-red-300">Reported message</span>}
                 </div>
                 {m.photo && <Photo url={chatUrls[m.photo]} label="Chat photo" />}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useToast } from '@/components/ui/Toast';
+import BlockedPeople from '@/components/settings/BlockedPeople';
 import { useSettings } from '@/components/settings/SettingsProvider';
 import { LinkRow, LoadFailed, Panel, PanelSkeleton, SwitchRow, formatDate, linkText, mutedText } from '@/components/settings/ui';
 import { errorMessage } from '@/lib/utils';
@@ -88,10 +89,19 @@ export default function PrivacySettingsPage() {
             disabled={saving}
             onChange={(on) => saveSettings({ share_read_receipts: on })}
           />
+          <SwitchRow
+            label="Show when I'm typing or in a chat"
+            detail={'The other person sees "Typing" and "In this chat now" while you have that chat open. If you turn this off, you won\'t see theirs either.'}
+            checked={settings.share_activity}
+            disabled={saving}
+            onChange={(on) => saveSettings({ share_activity: on })}
+          />
         </Panel>
       ) : (
         <LoadFailed what="your privacy choices" />
       )}
+
+      <BlockedPeople />
 
       <Panel title="Who sees what" flush>
         <dl className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -104,7 +114,7 @@ export default function PrivacySettingsPage() {
         </dl>
       </Panel>
 
-      <Panel title="Download my data" intro="One file with your profile, settings, items, offers, messages, ratings, reports you made, notifications and consent history. Photos are listed as links.">
+      <Panel title="Download my data" intro="One file with your profile, settings, items, offers, messages, chat choices, ratings, reports you made, notifications and consent history. Photos are listed as links.">
         <button type="button" onClick={handleDownloadData} disabled={downloading} className="btn-secondary px-4 py-2 text-sm">
           {downloading ? 'Preparing...' : 'Download'}
         </button>

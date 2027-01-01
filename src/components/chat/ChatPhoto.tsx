@@ -11,9 +11,11 @@ type Props = {
   path?: string | null
   /** Or a local preview while it is still being sent */
   localUrl?: string | null
+  /** Cropped to a square, for the photo grid */
+  square?: boolean
 }
 
-export default function ChatPhoto({ path, localUrl }: Props) {
+export default function ChatPhoto({ path, localUrl, square }: Props) {
   const [url, setUrl] = useState<string | null>(localUrl ?? null)
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState(false)
@@ -42,14 +44,14 @@ export default function ChatPhoto({ path, localUrl }: Props) {
     return <div className="mb-1 rounded-lg bg-black/10 dark:bg-white/10 px-3 py-6 text-center text-xs">Photo unavailable</div>
   }
   if (!url) {
-    return <div className="mb-1 h-40 w-56 max-w-full animate-pulse rounded-lg bg-black/10 dark:bg-white/10" aria-label="Loading photo" />
+    return <div className={`mb-1 max-w-full ${square ? 'aspect-square w-full' : 'h-40 w-56'} animate-pulse rounded-lg bg-black/10 dark:bg-white/10`} aria-label="Loading photo" />
   }
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="mb-1 block overflow-hidden rounded-lg" aria-label="Open photo">
+      <button type="button" onClick={() => setOpen(true)} className={`mb-1 block overflow-hidden rounded-lg ${square ? 'w-full' : ''}`} aria-label="Open photo">
         {/* eslint-disable-next-line @next/next/no-img-element -- private signed link */}
-        <img src={url} alt="Photo in chat" className="max-h-64 w-auto max-w-full object-cover" loading="lazy" />
+        <img src={url} alt="Photo in chat" className={square ? 'aspect-square w-full object-cover' : 'max-h-64 w-auto max-w-full object-cover'} loading="lazy" />
       </button>
       {open && (
         <div
