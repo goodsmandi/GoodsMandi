@@ -1,5 +1,6 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react'
 
 type ToastType = 'success' | 'error' | 'info'
@@ -18,6 +19,8 @@ const ToastContext = createContext<ToastContextType | undefined>(undefined)
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastMessage[]>([])
+  // In a chat the bottom of the screen is the message box, so they show under the navbar there
+  const inChat = usePathname()?.startsWith('/chat')
 
   const showToast = useCallback((message: string, type: ToastType = 'info') => {
     const id = Math.random().toString(36).substring(2, 9)
@@ -31,7 +34,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-4 z-[110] flex flex-col space-y-2 sm:max-w-sm" role="status" aria-live="polite">
+      <div className={`fixed ${inChat ? 'top-20' : 'bottom-4'} inset-x-4 sm:inset-x-auto sm:right-4 z-[110] flex flex-col space-y-2 sm:max-w-sm`} role="status" aria-live="polite">
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} onClose={() => setToasts(t => t.filter(x => x.id !== toast.id))} />
         ))}

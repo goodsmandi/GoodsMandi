@@ -3,18 +3,23 @@
 // What a buyer can do about their own offer, in plain sight (the listing page and the chat):
 //  - an offer the seller hasn't answered yet: "Withdraw offer"
 //  - an offer the seller accepted (and the sale isn't rated): "Cancel purchase"
-// Nothing shows for people with no offer on this listing, or for the seller.
+//  - in the chat (canOffer): "Make an offer" or "Change" too
+// Otherwise nothing shows for people with no offer on this listing. The seller never sees it.
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/Toast';
+import BidModal from '@/components/listings/BidModal';
 import { Spinner } from '@/components/ui/Spinner';
 import { errorMessage, formatPrice } from '@/lib/utils';
 
 type State = {
-  bidAmount: number;
-  bidStatus: string;
+  /** Null: no offer yet */
+  bidAmount: number | null;
+  bidStatus: string | null;
+  title: string;
+  askingPrice: number;
   listingStatus: string;
   iAmSelectedBuyer: boolean;
   iRated: boolean;
@@ -24,14 +29,18 @@ type Props = {
   listingId: string;
   /** Tighter layout for the strip at the top of a chat */
   compact?: boolean;
+  /** Also offer to make or change an offer here */
+  canOffer?: boolean;
+  onChange?: () => void;
 };
 
-export default function MyOfferActions({ listingId, compact = false }: Props) {
+export default function MyOfferActions({ listingId, compact = false, canOffer = false, onChange }: Props) {
   const router = useRouter();
   const { showToast } = useToast();
   const [state, setState] = useState<State | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [offering, setOffering] = useState(false);
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -43,16 +52,18 @@ export default function MyOfferActions({ listingId, compact = false }: Props) {
     }
     const [{ data: bid }, { data: listing }, { count: ratedCount }] = await Promise.all([
       supabase.from('bids').select('bid_amount, status').eq('listing_id', listingId).eq('bidder_id', me).maybeSingle(),
-      supabase.from('listings').select('status, selected_bidder_id, seller_id').eq('id', listingId).maybeSingle(),
+      supabase.from('listings').select('title, asking_price, status, selected_bidder_id, seller_id').eq('id', listingId).maybeSingle(),
       supabase.from('ratings').select('id', { head: true, count: 'exact' }).eq('listing_id', listingId).eq('rater_id', me),
     ]);
-    if (!bid || !listing || listing.seller_id === me) {
+    if (!listing || listing.seller_id === me) {
       setState(null);
       return;
     }
     setState({
-      bidAmount: Number(bid.bid_amount),
-      bidStatus: String(bid.status),
+      bidAmount: bid ? Number(bid.bid_amount) : null,
+      bidStatus: bid ? String(bid.status) : null,
+      title: String(listing.title),
+      askingPrice: Number(listing.asking_price),
       listingStatus: String(listing.status),
       iAmSelectedBuyer: listing.selected_bidder_id === me,
       iRated: (ratedCount ?? 0) > 0,
@@ -69,7 +80,8 @@ export default function MyOfferActions({ listingId, compact = false }: Props) {
 
   const canWithdraw = state.listingStatus === 'active' && state.bidStatus === 'pending';
   const canCancel = state.listingStatus === 'sold' && state.iAmSelectedBuyer && !state.iRated;
-  if (!canWithdraw && !canCancel) return null;
+  const canStart = canOffer && state.listingStatus === 'active' && state.bidAmount === null;
+  if (!canWithdraw && !canCancel && !canStart) return null;
 
   const run = async (fn: 'withdraw_offer' | 'cancel_purchase', done: string) => {
     setBusy(true);
@@ -79,6 +91,7 @@ export default function MyOfferActions({ listingId, compact = false }: Props) {
       showToast(done, 'success');
       setConfirming(false);
       await load();
+      onChange?.();
       router.refresh();
     } catch (err) {
       showToast(errorMessage(err, 'That did not work. Please try again.'), 'error');
@@ -91,23 +104,55 @@ export default function MyOfferActions({ listingId, compact = false }: Props) {
     ? 'border-b border-slate-200 dark:border-slate-800 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 sm:px-4'
     : 'rounded-md border border-amber-500/30 bg-amber-500/10 p-3';
 
+  const offerModal = canOffer && (
+    <BidModal
+      isOpen={offering}
+      onClose={() => {
+        setOffering(false);
+        void load();
+        onChange?.();
+      }}
+      listing={{ id: listingId, title: state.title, asking_price: state.askingPrice }}
+    />
+  );
+
+  if (canStart) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 px-3 py-2 text-sm sm:px-4">
+        <span className="text-slate-700 dark:text-slate-300">You haven&apos;t made an offer yet.</span>
+        <button type="button" onClick={() => setOffering(true)} className="btn-primary px-3 py-1 text-sm">Make an offer</button>
+        {offerModal}
+      </div>
+    );
+  }
+
   return (
     <div className={box}>
       {!confirming ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="text-slate-800 dark:text-slate-200">
-            {canWithdraw
-              ? <>Your offer of <span className="font-semibold">{formatPrice(state.bidAmount)}</span> is waiting for the seller.</>
-              : <>The seller accepted your offer of <span className="font-semibold">{formatPrice(state.bidAmount)}</span>.</>}
+            {canWithdraw && compact
+              ? <>Your offer: <span className="font-semibold">{formatPrice(state.bidAmount ?? 0)}</span></>
+              : canWithdraw
+              ? <>Your offer of <span className="font-semibold">{formatPrice(state.bidAmount ?? 0)}</span> is waiting for the seller.</>
+              : <>The seller accepted your offer of <span className="font-semibold">{formatPrice(state.bidAmount ?? 0)}</span>.</>}
           </span>
+          <span className="flex gap-2">
+          {canOffer && canWithdraw && (
+            <button type="button" onClick={() => setOffering(true)} disabled={busy} className="rounded-md border border-slate-300 dark:border-slate-600 px-3 py-1 text-sm font-medium text-slate-800 dark:text-slate-100 hover:border-brand-500">
+              Change
+            </button>
+          )}
           <button
             type="button"
             onClick={() => (canWithdraw ? void run('withdraw_offer', 'Offer withdrawn') : setConfirming(true))}
             disabled={busy}
             className="rounded-md border border-slate-300 dark:border-slate-600 px-3 py-1 text-sm font-medium text-slate-800 dark:text-slate-100 hover:border-red-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-60"
           >
-            {busy ? <Spinner size="sm" /> : canWithdraw ? 'Withdraw offer' : 'Cancel purchase'}
+            {busy ? <Spinner size="sm" /> : canWithdraw ? (compact ? 'Withdraw' : 'Withdraw offer') : 'Cancel purchase'}
           </button>
+          </span>
+          {offerModal}
         </div>
       ) : (
         <div className="space-y-2 text-sm" role="alertdialog" aria-label="Cancel this purchase?">

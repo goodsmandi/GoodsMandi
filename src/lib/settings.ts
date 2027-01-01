@@ -7,15 +7,21 @@ export type UserSettings = {
   show_listings_publicly: boolean;
   share_read_receipts: boolean;
   default_description: string | null;
+  /** "Typing" and "In this chat now" */
+  share_activity: boolean;
+  /** Your own quick replies in chat. Null means the standard ones. */
+  chat_quick_replies: string[] | null;
 };
 
-export const SETTINGS_COLUMNS = 'muted_notifications, show_listings_publicly, share_read_receipts, default_description';
+export const SETTINGS_COLUMNS = 'muted_notifications, show_listings_publicly, share_read_receipts, default_description, share_activity, chat_quick_replies';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   muted_notifications: [],
   show_listings_publicly: true,
   share_read_receipts: true,
   default_description: null,
+  share_activity: true,
+  chat_quick_replies: null,
 };
 
 export const DEFAULT_DESCRIPTION_MAX = 120;
@@ -27,7 +33,7 @@ export const OPTIONAL_NOTIFICATIONS: { title: string; options: NotificationOptio
   {
     title: 'Chat',
     options: [
-      { kind: 'new_message', label: 'New messages', detail: 'Someone writes to you about an item. The number next to Chat in the menu stays on either way.' },
+      { kind: 'new_message', label: 'New messages', detail: 'Someone writes to you about an item. The number next to Chat in the menu stays on either way. To silence one chat, use Mute in its menu.' },
     ],
   },
   {

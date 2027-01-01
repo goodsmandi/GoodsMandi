@@ -10,8 +10,9 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
   const inThread = pathname.replace(/\/$/, '') !== '/chat';
 
   return (
-    // Fill the screen below the navbar (4rem) minus the page padding (4rem)
-    <div className="mx-auto flex h-[calc(100dvh-8rem)] min-h-[460px] max-w-6xl gap-4">
+    // Fill the screen below the navbar (4rem). Phones use all of it, edge to edge;
+    // larger screens keep the page padding (another 4rem).
+    <div className="-mx-4 -my-8 flex h-[calc(100dvh-4rem)] min-h-[420px] max-w-6xl gap-4 max-sm:[&_.glass-card]:rounded-none max-sm:[&_.glass-card]:border-x-0 sm:mx-auto sm:my-0 sm:h-[calc(100dvh-8rem)] sm:min-h-[460px]">
       <aside
         className={`${inThread ? 'hidden lg:flex' : 'flex'} w-full flex-col overflow-hidden glass-card lg:w-[360px] lg:shrink-0`}
       >
