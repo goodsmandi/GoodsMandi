@@ -11,7 +11,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/Toast';
 import BidModal from '@/components/listings/BidModal';
-import { BIDS_CHANGED_EVENT } from '@/lib/bids';
+import { BIDS_CHANGED_EVENT, withdrawQuestion } from '@/lib/bids';
 import { Spinner } from '@/components/ui/Spinner';
 import { errorMessage, formatPrice } from '@/lib/utils';
 
@@ -19,6 +19,7 @@ type State = {
   /** Null: no offer yet */
   bidAmount: number | null;
   bidStatus: string | null;
+  bidAttempts: number;
   title: string;
   askingPrice: number;
   listingStatus: string;
@@ -52,7 +53,7 @@ export default function MyOfferActions({ listingId, compact = false, canOffer = 
       return;
     }
     const [{ data: bid }, { data: listing }, { count: ratedCount }] = await Promise.all([
-      supabase.from('bids').select('bid_amount, status').eq('listing_id', listingId).eq('bidder_id', me).maybeSingle(),
+      supabase.from('bids').select('bid_amount, bid_attempts, status').eq('listing_id', listingId).eq('bidder_id', me).maybeSingle(),
       supabase.from('listings').select('title, asking_price, status, selected_bidder_id, seller_id').eq('id', listingId).maybeSingle(),
       supabase.from('ratings').select('id', { head: true, count: 'exact' }).eq('listing_id', listingId).eq('rater_id', me),
     ]);
@@ -63,6 +64,7 @@ export default function MyOfferActions({ listingId, compact = false, canOffer = 
     setState({
       bidAmount: bid ? Number(bid.bid_amount) : null,
       bidStatus: bid ? String(bid.status) : null,
+      bidAttempts: bid ? Number(bid.bid_attempts) : 0,
       title: String(listing.title),
       askingPrice: Number(listing.asking_price),
       listingStatus: String(listing.status),
@@ -102,6 +104,10 @@ export default function MyOfferActions({ listingId, compact = false, canOffer = 
     } finally {
       setBusy(false);
     }
+  };
+
+  const withdraw = () => {
+    if (confirm(withdrawQuestion(state.bidAttempts))) void run('withdraw_offer', 'Bid withdrawn');
   };
 
   const box = compact
@@ -149,7 +155,7 @@ export default function MyOfferActions({ listingId, compact = false, canOffer = 
           )}
           <button
             type="button"
-            onClick={() => (canWithdraw ? void run('withdraw_offer', 'Bid withdrawn') : setConfirming(true))}
+            onClick={() => (canWithdraw ? withdraw() : setConfirming(true))}
             disabled={busy}
             className="rounded-md border border-slate-300 dark:border-slate-600 px-3 py-1 text-sm font-medium text-slate-800 dark:text-slate-100 hover:border-red-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-60"
           >

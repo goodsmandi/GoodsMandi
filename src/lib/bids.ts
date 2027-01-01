@@ -6,6 +6,16 @@ import { formatPrice } from '@/lib/utils';
 export const MAX_BID_CHANGES = 5;
 export const MAX_BID_MULTIPLE = 3;
 
+/** Changes left after this many bids (the first one is not a change). Withdrawing doesn't reset it. */
+export const changesLeftAfter = (attempts: number) => MAX_BID_CHANGES - Math.max(attempts - 1, 0);
+
+export function withdrawQuestion(attempts: number): string {
+  const left = changesLeftAfter(attempts);
+  return left > 0
+    ? `Withdraw your bid? If you bid on this item again, it counts as one of your ${left} remaining change${left === 1 ? '' : 's'}.`
+    : "Withdraw your bid? You've used all your changes, so you can't bid on this item again.";
+}
+
 /** A row of listing_bids(), highest first; of two equal bids, the earlier one comes first */
 export type PublicBid = {
   id: string;

@@ -83,7 +83,7 @@ export const TERMS: Record<'en' | 'hi', Terms> = {
         clauses: [
           'Buyers can bid on any active listing. Bids are public: every logged-in student can see all bids on an active listing, with the name and photo of each bidder. People who are not logged in see only the highest amount and the number of bids.',
           "A bid must be at least 70% of the seller's asking price and at most 3 times that price. Other amounts are refused automatically. A new bid does not have to be higher than the others.",
-          'A buyer can change their bid at most 5 times, and can withdraw it, while it is still waiting for the seller.',
+          'A buyer can change their bid at most 5 times, and can withdraw it, while it is still waiting for the seller. Withdrawing does not reset this limit: bidding on the same item again counts as a change.',
           'The seller may accept any bid, or none. They do not have to accept the highest one. Accepting a bid marks the item as sold. The seller may also choose one backup buyer in case the deal falls through.',
           'Placing or accepting a bid is a promise to try in good faith to complete the deal at that price. It is not a payment, and the Platform does not enforce it. Repeatedly not showing up, or backing out after your bid is accepted, can be reported as a No-show.',
           'You must not bid on your own listings, including through another account or with the help of friends, and you must not place fake bids to push the price up or put off other buyers.',
@@ -287,7 +287,7 @@ export const TERMS: Record<'en' | 'hi', Terms> = {
         clauses: [
           'खरीदार किसी भी सक्रिय लिस्टिंग पर बोली लगा सकते हैं। बोलियाँ सार्वजनिक होती हैं: हर लॉग-इन छात्र सक्रिय लिस्टिंग की सभी बोलियाँ, बोली लगाने वाले के नाम और फ़ोटो के साथ, देख सकता है। जो लॉग-इन नहीं हैं, वे केवल सबसे ऊँची राशि और बोलियों की संख्या देखते हैं।',
           'बोली विक्रेता की माँगी कीमत की कम से कम 70% और ज़्यादा से ज़्यादा 3 गुना होनी चाहिए। बाकी राशियाँ अपने-आप अस्वीकार हो जाती हैं। नई बोली का दूसरी बोलियों से ऊँचा होना ज़रूरी नहीं है।',
-          'जब तक बोली विक्रेता के जवाब का इंतज़ार कर रही है, खरीदार उसे ज़्यादा से ज़्यादा 5 बार बदल सकता है, और वापस भी ले सकता है।',
+          'जब तक बोली विक्रेता के जवाब का इंतज़ार कर रही है, खरीदार उसे ज़्यादा से ज़्यादा 5 बार बदल सकता है, और वापस भी ले सकता है। वापस लेने से यह सीमा नए सिरे से शुरू नहीं होती: उसी वस्तु पर फिर बोली लगाना एक बदलाव गिना जाता है।',
           'विक्रेता कोई भी बोली स्वीकार कर सकता है, या कोई नहीं। सबसे ऊँची बोली स्वीकार करना ज़रूरी नहीं है। बोली स्वीकार करने पर वस्तु बिकी हुई मानी जाती है। सौदा न हो पाने की स्थिति के लिए विक्रेता एक बैकअप खरीदार भी चुन सकता है।',
           'बोली लगाना या स्वीकार करना उसी कीमत पर सौदा पूरा करने की नेक-नीयत से कोशिश का वादा है। यह भुगतान नहीं है, और प्लेटफ़ॉर्म इसे लागू नहीं करवाता। बार-बार न आना, या बोली स्वीकार होने के बाद पीछे हटना, "No-show" के रूप में रिपोर्ट किया जा सकता है।',
           'आप अपनी ही लिस्टिंग पर बोली नहीं लगा सकते, चाहे दूसरे खाते से या दोस्तों की मदद से, और कीमत बढ़ाने या दूसरे खरीदारों को हटाने के लिए नकली बोली नहीं लगा सकते।',

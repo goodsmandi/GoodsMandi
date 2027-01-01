@@ -1,7 +1,8 @@
 -- 20270102150000_public_bids.sql
 -- Bidding in the open:
 --   1. A bid can be changed 5 times (it was 2), and can be at most 3 times the price,
---      so nobody can fill the page with a joke number everyone sees
+--      so nobody can fill the page with a joke number everyone sees. Withdrawing and
+--      bidding again counts as a change
 --   2. listing_bids(): logged-in students see every bid on an item, with the bidder's name
 --   3. bid_summary(): number of bids and the highest one, for the Browse cards. Visitors
 --      who aren't logged in get only that, through public_listings()
@@ -22,6 +23,53 @@ UPDATE public.bids SET amount_set_at = created_at WHERE amount_set_at IS NULL;
 ALTER TABLE public.bids ALTER COLUMN amount_set_at SET DEFAULT now();
 ALTER TABLE public.bids ALTER COLUMN amount_set_at SET NOT NULL;
 
+-- How many times someone had bid on an item when they withdrew, so that bidding again goes
+-- on counting instead of starting from zero. Not the amounts. Written by withdraw_offer().
+CREATE TABLE IF NOT EXISTS public.bid_withdrawals (
+    listing_id uuid NOT NULL REFERENCES public.listings(id) ON DELETE CASCADE,
+    bidder_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    bid_attempts integer NOT NULL,
+    withdrawn_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (listing_id, bidder_id)
+);
+CREATE INDEX IF NOT EXISTS idx_bid_withdrawals_bidder_id ON public.bid_withdrawals (bidder_id);
+
+ALTER TABLE public.bid_withdrawals ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.bid_withdrawals FROM anon, authenticated;
+GRANT SELECT ON public.bid_withdrawals TO authenticated;
+
+DROP POLICY IF EXISTS "bid_withdrawals_select_own" ON public.bid_withdrawals;
+CREATE POLICY "bid_withdrawals_select_own"
+ON public.bid_withdrawals FOR SELECT TO authenticated
+USING (bidder_id = (SELECT auth.uid()));
+
+-- As in 20261113120000, plus remembering the count
+CREATE OR REPLACE FUNCTION public.withdraw_offer(p_listing uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    b bids;
+BEGIN
+    SELECT * INTO b FROM bids WHERE listing_id = p_listing AND bidder_id = auth.uid() FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'You have no offer on this listing.';
+    END IF;
+    IF b.status <> 'pending' THEN
+        RAISE EXCEPTION 'The seller has already responded to your offer, so it can''t be withdrawn.';
+    END IF;
+    INSERT INTO bid_withdrawals (listing_id, bidder_id, bid_attempts)
+    VALUES (b.listing_id, b.bidder_id, b.bid_attempts)
+    ON CONFLICT (listing_id, bidder_id)
+    DO UPDATE SET bid_attempts = EXCLUDED.bid_attempts, withdrawn_at = now();
+    DELETE FROM bids WHERE id = b.id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.withdraw_offer(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.withdraw_offer(uuid) TO authenticated;
+
 -- As in 20261113120000, with the new limits
 CREATE OR REPLACE FUNCTION public.validate_bid()
 RETURNS TRIGGER
@@ -32,6 +80,7 @@ AS $$
 DECLARE
     l RECORD;
     uid uuid := auth.uid();
+    used integer;
 BEGIN
     IF uid IS NULL THEN
         RETURN NEW;
@@ -50,7 +99,13 @@ BEGIN
         IF NEW.bid_amount > l.asking_price * 3 THEN
             RAISE EXCEPTION 'The highest bid you can place is 3 times the price (%).', TRUNC(l.asking_price * 3);
         END IF;
-        NEW.bid_attempts := 1;
+        -- Bidding again after withdrawing counts as a change
+        SELECT w.bid_attempts INTO used FROM bid_withdrawals w
+        WHERE w.listing_id = NEW.listing_id AND w.bidder_id = NEW.bidder_id;
+        IF used >= 6 THEN
+            RAISE EXCEPTION 'You have used all 5 changes on this item, so you can''t bid on it again.';
+        END IF;
+        NEW.bid_attempts := COALESCE(used, 0) + 1;
         NEW.amount_set_at := now();
         RETURN NEW;
     END IF;
@@ -403,6 +458,50 @@ BEGIN
     EXECUTE 'CREATE POLICY "bids_live_receive" ON realtime.messages FOR SELECT TO authenticated
              USING (extension = ''broadcast'' AND (SELECT realtime.topic()) LIKE ''bids:%'')';
 END $$;
+
+------------------------------------------------------------------------------
+-- 6. "Download my data"
+------------------------------------------------------------------------------
+-- As in 20270102120000, plus withdrawn bids
+CREATE OR REPLACE FUNCTION public.export_my_data()
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    me uuid := auth.uid();
+BEGIN
+    IF me IS NULL THEN
+        RAISE EXCEPTION 'You need to be logged in.';
+    END IF;
+    RETURN jsonb_build_object(
+        'exported_at', now(),
+        'about_this_file', 'A copy of the personal data GoodsMandi holds about you. Photos are listed by web address and are not included in the file.',
+        'not_included', 'Reports that other students made about you, because they contain other people''s information. Write to us from Settings if you want to know about them.',
+        'account', (SELECT jsonb_build_object('id', u.id, 'email', u.email, 'created_at', u.created_at, 'last_sign_in_at', u.last_sign_in_at)
+                    FROM auth.users u WHERE u.id = me),
+        'profile', (SELECT to_jsonb(p) FROM profiles p WHERE p.id = me),
+        'settings', (SELECT to_jsonb(s) - 'user_id' FROM user_settings s WHERE s.user_id = me),
+        'listings', COALESCE((SELECT jsonb_agg(to_jsonb(l) ORDER BY l.created_at) FROM listings l WHERE l.seller_id = me), '[]'::jsonb),
+        'withdrawn_bids', COALESCE((SELECT jsonb_agg(to_jsonb(w) - 'bidder_id' ORDER BY w.withdrawn_at) FROM bid_withdrawals w WHERE w.bidder_id = me), '[]'::jsonb),
+        'offers_made', COALESCE((SELECT jsonb_agg(to_jsonb(b) ORDER BY b.created_at) FROM bids b WHERE b.bidder_id = me), '[]'::jsonb),
+        'messages', COALESCE((SELECT jsonb_agg(to_jsonb(m) ORDER BY m.created_at) FROM chat_messages m
+                              WHERE m.sender_id = me OR m.recipient_id = me), '[]'::jsonb),
+        'chat_choices', COALESCE((SELECT jsonb_agg(to_jsonb(cp) - 'user_id') FROM chat_prefs cp WHERE cp.user_id = me), '[]'::jsonb),
+        'blocked_people', COALESCE((SELECT jsonb_agg(to_jsonb(ub) - 'blocker_id' ORDER BY ub.created_at) FROM user_blocks ub WHERE ub.blocker_id = me), '[]'::jsonb),
+        'ratings_given', COALESCE((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.created_at) FROM ratings r WHERE r.rater_id = me), '[]'::jsonb),
+        'ratings_received', COALESCE((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.created_at) FROM ratings r WHERE r.rated_user_id = me), '[]'::jsonb),
+        'reports_made', COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.created_at) FROM reports x WHERE x.reporter_id = me), '[]'::jsonb),
+        'notifications', COALESCE((SELECT jsonb_agg(to_jsonb(n) ORDER BY n.created_at) FROM notifications n WHERE n.user_id = me), '[]'::jsonb),
+        'consent_records', COALESCE((SELECT jsonb_agg(to_jsonb(c) ORDER BY c.accepted_at) FROM consent_records c WHERE c.user_id = me), '[]'::jsonb),
+        'privacy_requests', COALESCE((SELECT jsonb_agg(to_jsonb(q) ORDER BY q.created_at) FROM privacy_requests q WHERE q.user_id = me), '[]'::jsonb)
+    );
+END;
+$$;
+REVOKE ALL ON FUNCTION public.export_my_data() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.export_my_data() TO authenticated;
 
 -- The API reads the new function shapes straight away
 NOTIFY pgrst, 'reload schema';

@@ -79,7 +79,7 @@ UPDATE public.profiles SET name = n FROM (VALUES
     ('00000000-0000-0000-0000-00000000000b'::uuid, 'Bina'), ('00000000-0000-0000-0000-00000000000c', 'Chitra'), ('00000000-0000-0000-0000-00000000000d', 'Dev'), ('00000000-0000-0000-0000-00000000000e', 'Esha')
 ) v(uid, n) WHERE id = uid;
 
-SELECT plan(45);
+SELECT plan(58);
 
 INSERT INTO public.listings (id, seller_id, title, category, asking_price, product_age) VALUES
     ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', 'Cycle', 'Cycles & Transport', 1000, '1-2 years'),
@@ -202,6 +202,45 @@ SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000a',
 SELECT is(tests.value_as('00000000-0000-0000-0000-00000000000a',
     $$SELECT count(*) FROM listing_bids('50000000-0000-0000-0000-000000000001')$$),
     '2', 'a withdrawn bid is gone from the list');
+SELECT is(tests.value_as('00000000-0000-0000-0000-00000000000a',
+    $$SELECT bid_attempts FROM bid_withdrawals WHERE listing_id = '50000000-0000-0000-0000-000000000001'$$),
+    '1', 'the number of bids is remembered');
+SELECT is(tests.value_as('00000000-0000-0000-0000-00000000000c',
+    $$SELECT count(*) FROM bid_withdrawals$$),
+    '0', 'others cannot see who withdrew');
+SELECT matches(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$DELETE FROM bid_withdrawals WHERE listing_id = '50000000-0000-0000-0000-000000000001'$$),
+    'permission denied', 'and the bidder cannot clear it');
+SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$INSERT INTO bids (listing_id, bidder_id, bid_amount) VALUES ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 700)$$),
+    'ok', 'bidding again is allowed');
+SELECT is(tests.value_as('00000000-0000-0000-0000-00000000000a',
+    $$SELECT changes FROM listing_bids('50000000-0000-0000-0000-000000000001') WHERE bidder_id = '00000000-0000-0000-0000-00000000000a'$$),
+    '1', 'but counts as a change');
+SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$UPDATE bids SET bid_amount = 710 WHERE listing_id = '50000000-0000-0000-0000-000000000001' AND bidder_id = '00000000-0000-0000-0000-00000000000a'$$),
+    'ok', 'change 2');
+SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$UPDATE bids SET bid_amount = 720 WHERE listing_id = '50000000-0000-0000-0000-000000000001' AND bidder_id = '00000000-0000-0000-0000-00000000000a'$$),
+    'ok', 'change 3');
+SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$UPDATE bids SET bid_amount = 730 WHERE listing_id = '50000000-0000-0000-0000-000000000001' AND bidder_id = '00000000-0000-0000-0000-00000000000a'$$),
+    'ok', 'change 4');
+SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$SELECT withdraw_offer('50000000-0000-0000-0000-000000000001')$$),
+    'ok', 'withdrawn again');
+SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$INSERT INTO bids (listing_id, bidder_id, bid_amount) VALUES ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 740)$$),
+    'ok', 'bidding again is the fifth change');
+SELECT matches(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$UPDATE bids SET bid_amount = 750 WHERE listing_id = '50000000-0000-0000-0000-000000000001' AND bidder_id = '00000000-0000-0000-0000-00000000000a'$$),
+    'already changed your bid 5 times', 'no sixth change');
+SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$SELECT withdraw_offer('50000000-0000-0000-0000-000000000001')$$),
+    'ok', 'the last bid can still be withdrawn');
+SELECT matches(tests.run_as('00000000-0000-0000-0000-00000000000a',
+    $$INSERT INTO bids (listing_id, bidder_id, bid_amount) VALUES ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 760)$$),
+    'used all 5 changes', 'and no new bid after that');
 SELECT is(tests.run_as('00000000-0000-0000-0000-00000000000b',
     $$SELECT accept_offer((SELECT id FROM bids WHERE bidder_id = '00000000-0000-0000-0000-00000000000c'))$$),
     'ok', 'the seller can accept a bid that is not first');

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/Toast';
 import { useBids } from '@/components/listings/useBids';
-import { BIDS_CHANGED_EVENT, MAX_BID_CHANGES, bidCountText, highestAllowedBid, lowestBid, suggestedBids } from '@/lib/bids';
+import { BIDS_CHANGED_EVENT, MAX_BID_CHANGES, bidCountText, changesLeftAfter, highestAllowedBid, lowestBid, suggestedBids, withdrawQuestion } from '@/lib/bids';
 import { errorMessage, formatPrice } from '@/lib/utils';
 
 interface BidModalProps {
@@ -27,6 +27,8 @@ export default function BidModal({ listing, isOpen, onClose }: BidModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [existingBid, setExistingBid] = useState<ExistingBid | null>(null);
+  // How often they had bid on this item before withdrawing, if they did
+  const [withdrawnAttempts, setWithdrawnAttempts] = useState(0);
   const [checkingBid, setCheckingBid] = useState(true);
 
   const askingPrice = Number(listing.asking_price);
@@ -52,15 +54,24 @@ export default function BidModal({ listing, isOpen, onClose }: BidModalProps) {
         const { data: userData } = await supabase.auth.getUser();
         if (!userData.user) return;
 
-        const { data: bid } = await supabase
-          .from('bids')
-          .select('id, bid_amount, bid_attempts, status')
-          .eq('listing_id', listing.id)
-          .eq('bidder_id', userData.user.id)
-          .maybeSingle();
+        const [{ data: bid }, { data: withdrawn }] = await Promise.all([
+          supabase
+            .from('bids')
+            .select('id, bid_amount, bid_attempts, status')
+            .eq('listing_id', listing.id)
+            .eq('bidder_id', userData.user.id)
+            .maybeSingle(),
+          supabase
+            .from('bid_withdrawals')
+            .select('bid_attempts')
+            .eq('listing_id', listing.id)
+            .eq('bidder_id', userData.user.id)
+            .maybeSingle(),
+        ]);
 
         if (cancelled) return;
         setExistingBid(bid);
+        setWithdrawnAttempts(withdrawn?.bid_attempts ?? 0);
         setBidAmount(bid ? String(Math.round(Number(bid.bid_amount))) : '');
       } catch {
         // Not critical: worst case they see the "new bid" form
@@ -83,8 +94,7 @@ export default function BidModal({ listing, isOpen, onClose }: BidModalProps) {
     return () => document.removeEventListener('keydown', onKey);
   }, [isOpen, loading, onClose]);
 
-  // The first bid counts as attempt 1
-  const changesLeft = MAX_BID_CHANGES - ((existingBid?.bid_attempts ?? 1) - 1);
+  const changesLeft = changesLeftAfter(existingBid?.bid_attempts ?? withdrawnAttempts);
   const isMaxedOut = changesLeft <= 0;
   const isLocked = !!existingBid && existingBid.status !== 'pending';
 
@@ -146,7 +156,7 @@ export default function BidModal({ listing, isOpen, onClose }: BidModalProps) {
   const canWithdraw = !!existingBid && existingBid.status === 'pending';
 
   const handleWithdraw = async () => {
-    if (!confirm('Withdraw your bid? It disappears from the list.')) return;
+    if (!confirm(withdrawQuestion(existingBid?.bid_attempts ?? 1))) return;
     setError(null);
     setLoading(true);
     try {
@@ -195,7 +205,9 @@ export default function BidModal({ listing, isOpen, onClose }: BidModalProps) {
             <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
               {isLocked
                 ? `The seller has already responded to your bid of ${formatPrice(Number(existingBid?.bid_amount))}.`
-                : `You've changed your bid ${MAX_BID_CHANGES} times, which is the limit. Your bid of ${formatPrice(Number(existingBid?.bid_amount))} stands.`}
+                : existingBid
+                ? `You've changed your bid ${MAX_BID_CHANGES} times, which is the limit. Your bid of ${formatPrice(Number(existingBid.bid_amount))} stands.`
+                : `You've used all ${MAX_BID_CHANGES} changes on this item, so you can't bid on it again.`}
             </div>
             {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
             <button type="button" onClick={onClose} className="btn-secondary w-full" disabled={loading}>
@@ -274,6 +286,8 @@ export default function BidModal({ listing, isOpen, onClose }: BidModalProps) {
             <p className="text-xs text-slate-500">
               {existingBid
                 ? `You can change your bid ${changesLeft} more time${changesLeft === 1 ? '' : 's'}.`
+                : withdrawnAttempts > 0
+                ? `You withdrew a bid here, so this counts as a change. After it, you have ${changesLeft - 1} left.`
                 : `You can change your bid up to ${MAX_BID_CHANGES} times. Other students see your name and your bid.`}
             </p>
 
