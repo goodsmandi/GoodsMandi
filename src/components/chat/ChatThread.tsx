@@ -1036,7 +1036,7 @@ export default function ChatThread({ listingId, recipientId }: { listingId: stri
       )}
       {dialog?.kind === 'block' && (
         <ConfirmDialog title={`Block ${displayName}?`} confirmLabel="Block" danger onClose={() => setDialog(null)} onConfirm={() => setBlock(true)}>
-          <p>Neither of you can message the other, in any chat, and they can&apos;t make offers on your items. They aren&apos;t told.</p>
+          <p>Neither of you can message the other, in any chat, and they can&apos;t bid on your items. They aren&apos;t told.</p>
           <p>A sale you already agreed stays as it is. If {displayName} did something wrong, report the chat too.</p>
         </ConfirmDialog>
       )}

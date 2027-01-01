@@ -22,7 +22,8 @@ export type NotificationKind =
   | 'buyer_cancelled_relisted'
   | 'buyer_cancelled_promoted'
   | 'moderator_message'
-  | 'meetup_update';
+  | 'meetup_update'
+  | 'outbid';
 
 export const NOTIFICATION_COLUMNS =
   'id, kind, listing_id, actor_id, message, read_at, created_at, actor:profiles!actor_id(name), listing:listings(title)';
@@ -47,11 +48,13 @@ export function notificationText(n: AppNotification): string {
 
   switch (n.kind) {
     case 'new_offer':
-      return `${who} made an offer on ${item}.`;
+      return `${who} bid on ${item}.`;
     case 'offer_changed':
-      return `${who} changed their offer on ${item}.`;
+      return `${who} changed their bid on ${item}.`;
+    case 'outbid':
+      return `${who} bid more than you on ${item}. You can raise your bid.`;
     case 'offer_accepted':
-      return `Your offer on ${item} was accepted. Chat with the seller to meet up.`;
+      return `Your bid on ${item} was accepted. Chat with the seller to meet up.`;
     case 'listing_sold':
       return `${item} was sold to someone else.`;
     case 'backup_chosen':
@@ -59,7 +62,7 @@ export function notificationText(n: AppNotification): string {
     case 'deal_cancelled':
       return `The seller called off your purchase of ${item}.`;
     case 'listing_relisted':
-      return `${item} is back up for sale, and your offer is open again.`;
+      return `${item} is back up for sale, and your bid is open again.`;
     case 'new_message':
       return `${who} sent you a message about ${item}.`;
     case 'report_reviewed':
@@ -73,7 +76,7 @@ export function notificationText(n: AppNotification): string {
     case 'listing_removed':
       return `A moderator took down ${item}.`;
     case 'listing_expired':
-      return `${item} expired after 60 days without new offers. Open it to renew.`;
+      return `${item} expired after 60 days without new bids. Open it to renew.`;
     case 'listing_restored':
       return `A moderator put ${item} back up.`;
     case 'buyer_cancelled_relisted':

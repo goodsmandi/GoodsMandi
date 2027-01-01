@@ -22,6 +22,8 @@ export type BrowseListing = {
   created_at: string;
   seller_id: string;
   seller: { id: string; name: string; profile_photo_url: string; rating_avg: number };
+  bid_count: number;
+  highest_bid: number | null;
   // Same on every row: how many listings match in total
   total_count?: number;
 };

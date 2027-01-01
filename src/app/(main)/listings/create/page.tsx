@@ -184,7 +184,7 @@ export default function CreateListingPage() {
     <div ref={topRef} className="max-w-2xl mx-auto scroll-mt-24">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-white mb-1">Sell an item</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">Takes about a minute. Buyers on campus will send you offers.</p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">Takes about a minute. Buyers on campus will bid on it.</p>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="glass-card p-5 sm:p-6 space-y-7">
@@ -283,8 +283,8 @@ export default function CreateListingPage() {
             </div>
             <p className="text-xs text-slate-500">
               {priceIsValid
-                ? `Buyers can offer from ${formatPrice(Math.ceil(price * MIN_BID_PERCENTAGE))} (${Math.round(MIN_BID_PERCENTAGE * 100)}% of your price). You pick which offer to accept.`
-                : `Buyers can offer down to ${Math.round(MIN_BID_PERCENTAGE * 100)}% of your price. You pick which offer to accept.`}
+                ? `Buyers can bid from ${formatPrice(Math.ceil(price * MIN_BID_PERCENTAGE))} (${Math.round(MIN_BID_PERCENTAGE * 100)}% of your price). You pick which bid to accept.`
+                : `Buyers can bid down to ${Math.round(MIN_BID_PERCENTAGE * 100)}% of your price. You pick which bid to accept.`}
             </p>
           </section>
 

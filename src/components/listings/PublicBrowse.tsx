@@ -33,7 +33,7 @@ export default async function PublicBrowse({ category, query, page }: { category
       <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Browse items</h1>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm text-slate-700 dark:text-slate-300">
-        <p>Anyone can look around. Log in with your college account to see full details, make offers, chat or sell.</p>
+        <p>Anyone can look around. Log in with your college account to see full details, bid, chat or sell.</p>
         <div className="flex gap-2">
           <Link href={`/login?next=${encodeURIComponent(browseUrl(category, query))}`} className="btn-secondary px-4 py-2 text-sm">Log in</Link>
           <Link href="/signup" className="btn-primary px-4 py-2 text-sm">Sign up</Link>

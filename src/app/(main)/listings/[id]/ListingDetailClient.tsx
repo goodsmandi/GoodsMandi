@@ -12,6 +12,8 @@ import RatingModal from '@/components/ratings/RatingModal';
 import ReportModal from '@/components/reports/ReportModal';
 import BidModalController from './BidModalController';
 import MyOfferActions from '@/components/listings/MyOfferActions';
+import PublicBids from '@/components/listings/PublicBids';
+import { useBidSignal } from '@/components/listings/useBids';
 import DeleteListingButton from './DeleteListingButton';
 
 type ListingDetail = {
@@ -69,6 +71,7 @@ export default function ListingDetailClient({ listing, categoryColor, serverUser
   const isSold = listing.status === 'sold';
   const isRemoved = listing.status === 'removed';
   const isActive = !isSold && !isRemoved;
+  useBidSignal(listing.id, isActive && !!currentUserId);
   const photos = listing.photos ?? [];
   const mainPhoto = photos[photoIndex] ?? photos[0] ?? null;
   const sellerName = listing.seller?.name ?? 'Seller';
@@ -79,7 +82,7 @@ export default function ListingDetailClient({ listing, categoryColor, serverUser
     admin: 'This listing was taken down by a moderator.',
     banned: 'This listing is hidden while the seller\'s account is restricted.',
     expired: isSeller
-      ? 'This listing expired after 60 days without new offers. Renew it to put it back up.'
+      ? 'This listing expired after 60 days without new bids. Renew it to put it back up.'
       : 'This listing expired.',
   };
 
@@ -212,7 +215,7 @@ export default function ListingDetailClient({ listing, categoryColor, serverUser
             {isActive && !isSeller && currentUserId && (
               <div className="space-y-2">
                 <MyOfferActions listingId={listing.id} />
-                <BidModalController listing={{ id: listing.id, title: listing.title, asking_price: Number(listing.asking_price) }} />
+                <BidModalController listing={{ id: listing.id, title: listing.title, asking_price: Number(listing.asking_price) }} currentUserId={currentUserId} />
                 <Link href={`/chat/${listing.id}/${listing.seller_id}`} className="btn-secondary block w-full text-center">
                   Message seller
                 </Link>
@@ -221,7 +224,7 @@ export default function ListingDetailClient({ listing, categoryColor, serverUser
 
             {isActive && !currentUserId && authChecked && (
               <Link href={`/login?next=/listings/${listing.id}`} className="btn-primary block w-full text-center">
-                Log in to make an offer
+                Log in to bid
               </Link>
             )}
 
@@ -258,6 +261,10 @@ export default function ListingDetailClient({ listing, categoryColor, serverUser
               </div>
             )}
           </div>
+
+          {!isSeller && currentUserId && (isActive || isSold) && (
+            <PublicBids listingId={listing.id} currentUserId={currentUserId} isSold={isSold} />
+          )}
 
           {!isSeller && listing.seller && (
             <div className="glass-card p-5 sm:p-6">

@@ -32,7 +32,7 @@ export default function AboutPage() {
           <li>You sign up with your college email address, which you have to confirm.</li>
           <li>Sellers post an item with photos and an asking price. Anyone can see the photos, title, price
             and category, but only signed-in students can see the seller and the full details.</li>
-          <li>Buyers make a private offer of at least 70% of the asking price, and chat with the seller.</li>
+          <li>Buyers bid in the open, from 70% of the asking price. Every logged-in student can see the bids, and buyers chat with the seller.</li>
           <li>You meet on campus, check the item, and pay each other directly.</li>
         </ul>
         <p className="mt-4">

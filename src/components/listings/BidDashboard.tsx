@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/Toast';
-import { MIN_BID_PERCENTAGE } from '@/lib/constants';
+import { BIDS_CHANGED_EVENT, lowestBid } from '@/lib/bids';
 import { errorMessage, formatPrice, timeAgo } from '@/lib/utils';
 
 interface BidDashboardProps {
@@ -18,7 +18,7 @@ type Bid = {
   bid_amount: number;
   bid_attempts: number;
   status: 'pending' | 'selected' | 'backup' | 'rejected';
-  created_at: string;
+  amount_set_at: string;
   bidder_id: string;
   bidder: { id: string; name: string; profile_photo_url: string | null; rating_avg: number | string | null } | null;
 };
@@ -39,17 +39,18 @@ export default function BidDashboard({ listingId, askingPrice }: BidDashboardPro
   const [loadError, setLoadError] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  const minThreshold = Math.ceil(Number(askingPrice) * MIN_BID_PERCENTAGE);
+  const minThreshold = lowestBid(Number(askingPrice));
 
   const loadBids = useCallback(async () => {
     const { data, error } = await supabase
       .from('bids')
-      .select('id, bid_amount, bid_attempts, status, created_at, bidder_id, bidder:profiles!bidder_id(id, name, profile_photo_url, rating_avg)')
+      .select('id, bid_amount, bid_attempts, status, amount_set_at, bidder_id, bidder:profiles!bidder_id(id, name, profile_photo_url, rating_avg)')
       .eq('listing_id', listingId)
-      .order('bid_amount', { ascending: false });
+      .order('bid_amount', { ascending: false })
+      .order('amount_set_at');
 
     if (error) {
-      console.error('Error loading offers:', error.message);
+      console.error('Error loading bids:', error.message);
       setLoadError(true);
     } else {
       setLoadError(false);
@@ -61,6 +62,9 @@ export default function BidDashboard({ listingId, askingPrice }: BidDashboardPro
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state is only set after the query resolves
     loadBids();
+    const reload = () => void loadBids();
+    window.addEventListener(BIDS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(BIDS_CHANGED_EVENT, reload);
   }, [loadBids]);
 
   const hasWinner = bids.some((b) => b.status === 'selected');
@@ -68,20 +72,20 @@ export default function BidDashboard({ listingId, askingPrice }: BidDashboardPro
 
   const handleAccept = async (bid: Bid) => {
     const name = bid.bidder?.name ?? 'this buyer';
-    if (!confirm(`Accept ${name}'s offer of ${formatPrice(Number(bid.bid_amount))}? The listing will be marked as sold.`)) return;
+    if (!confirm(`Accept ${name}'s bid of ${formatPrice(Number(bid.bid_amount))}? The listing will be marked as sold.`)) return;
 
     setActionLoading(`accept-${bid.id}`);
     try {
-      // One database call: accepts this offer, declines the others and marks the item sold, or does nothing
+      // One database call: accepts this bid, declines the others and marks the item sold, or does nothing
       const { error } = await supabase.rpc('accept_offer', { p_bid: bid.id });
       if (error) throw error;
 
-      showToast(`Offer accepted. Chat with ${name} to arrange the meet-up.`, 'success');
+      showToast(`Bid accepted. Chat with ${name} to arrange the meet-up.`, 'success');
       await loadBids();
       // The rest of the page (Sold banner, chat and rating buttons) comes from the server
       router.refresh();
     } catch (err) {
-      showToast(errorMessage(err, "Couldn't accept the offer. Please try again."), 'error');
+      showToast(errorMessage(err, "Couldn't accept the bid. Please try again."), 'error');
       await loadBids();
     } finally {
       setActionLoading(null);
@@ -108,7 +112,7 @@ export default function BidDashboard({ listingId, askingPrice }: BidDashboardPro
     const question =
       action === 'promote'
         ? `Sell to ${backupName} instead? Your current buyer will be told the deal is off.`
-        : 'Put this item back up for sale? Your current buyer will be told the deal is off, and the other offers become open again.';
+        : 'Put this item back up for sale? Your current buyer will be told the deal is off, and the other bids become open again.';
     if (!confirm(question)) return;
 
     setActionLoading(action);
@@ -132,11 +136,11 @@ export default function BidDashboard({ listingId, askingPrice }: BidDashboardPro
     <section className="glass-card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 p-5">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Offers</h2>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Bids{bids.length > 0 && ` (${bids.length})`}</h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             {hasWinner
-              ? 'You accepted an offer. You can pick a backup buyer in case it falls through.'
-              : 'Accept the offer you like. Chat with buyers first if you have questions.'}
+              ? 'You accepted a bid. You can pick a backup buyer in case it falls through.'
+              : 'Accept any bid you like, not only the highest. All logged-in students can see the bids.'}
           </p>
         </div>
         <div className="flex gap-2 text-sm">
@@ -158,14 +162,14 @@ export default function BidDashboard({ listingId, askingPrice }: BidDashboardPro
         </div>
       ) : loadError ? (
         <div className="p-8 text-center">
-          <p className="text-slate-600 dark:text-slate-400 mb-4">Couldn&apos;t load the offers.</p>
+          <p className="text-slate-600 dark:text-slate-400 mb-4">Couldn&apos;t load the bids.</p>
           <button type="button" onClick={() => { setLoading(true); loadBids(); }} className="btn-secondary">
             Try again
           </button>
         </div>
       ) : bids.length === 0 ? (
         <div className="p-10 text-center text-slate-600 dark:text-slate-400">
-          No offers yet. You&apos;ll see them here as buyers send them.
+          No bids yet. You&apos;ll see them here as buyers place them.
         </div>
       ) : (
         <>
@@ -215,7 +219,7 @@ export default function BidDashboard({ listingId, askingPrice }: BidDashboardPro
                     <span className="block truncate font-medium text-slate-900 dark:text-slate-100 group-hover:underline">{name}</span>
                     <span className="block text-xs text-slate-500">
                       {rating > 0 ? `★ ${rating.toFixed(1)} · ` : ''}
-                      {timeAgo(bid.created_at)}
+                      {timeAgo(bid.amount_set_at)}
                       {bid.bid_attempts > 1 ? ` · changed ${bid.bid_attempts - 1}×` : ''}
                     </span>
                   </span>

@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { formatPrice, timeAgo } from '@/lib/utils';
+import { bidSummaryText } from '@/lib/bids';
 import { CATEGORY_COLORS, CATEGORY_TAG } from '@/lib/constants';
 
 type Profile = {
@@ -22,6 +23,8 @@ type Listing = {
   photos: string[];
   created_at: string;
   seller: Profile;
+  bid_count?: number | null;
+  highest_bid?: number | null;
 };
 
 interface ListingCardProps {
@@ -74,6 +77,10 @@ export default function ListingCard({ listing }: ListingCardProps) {
           {listing.description && (
             <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-2 mb-2">{listing.description}</p>
           )}
+
+          <p className={`mb-2 text-sm ${listing.bid_count ? 'font-medium text-brand-700 dark:text-brand-400' : 'text-slate-600 dark:text-slate-400'}`}>
+            {bidSummaryText(listing.bid_count, listing.highest_bid)}
+          </p>
 
           <div className="flex items-center gap-2 mb-4">
             <span className="text-xs text-slate-600 dark:text-slate-400">

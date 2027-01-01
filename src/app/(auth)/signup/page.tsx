@@ -234,7 +234,7 @@ export default function SignupPage() {
               className="mt-1 mr-2 rounded border-slate-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-500 focus:ring-emerald-500 bg-white dark:bg-slate-900"
             />
             <label htmlFor="privacy" className="text-sm text-slate-600 dark:text-slate-400">
-              I have read the <Link href="/privacy" target="_blank" className="text-emerald-600 dark:text-emerald-400 hover:underline">Privacy Notice</Link> and I agree that GoodsMandi may use my name, college email, year, branch, photo, listings, offers, messages and ratings as it describes. I can withdraw this at any time by deleting my account.
+              I have read the <Link href="/privacy" target="_blank" className="text-emerald-600 dark:text-emerald-400 hover:underline">Privacy Notice</Link> and I agree that GoodsMandi may use my name, college email, year, branch, photo, listings, bids, messages and ratings as it describes. I can withdraw this at any time by deleting my account.
             </label>
           </div>
         </div>

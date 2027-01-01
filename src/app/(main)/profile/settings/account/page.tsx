@@ -114,7 +114,7 @@ export default function AccountSettingsPage() {
           </p>
           <p className={`mt-1 ${mutedText}`}>
             {profile.banned
-              ? 'Your listings are hidden and you can\'t post or make offers.'
+              ? 'Your listings are hidden and you can\'t post or bid.'
               : 'You get a warning when a moderator confirms a report about you. At 3, your account is restricted.'}{' '}
             {(profile.banned || warnings > 0) && <>If you think this is a mistake, <Link href="/profile/settings/help" className={linkText}>write to us</Link>.</>}
           </p>
@@ -135,7 +135,7 @@ export default function AccountSettingsPage() {
       <Modal isOpen={deleteOpen} onClose={() => !deleting && setDeleteOpen(false)} title="Delete your account?">
         <div className="space-y-4 text-sm text-slate-700 dark:text-slate-300">
           <p>
-            This permanently deletes your profile, photos, {counts ? `${plural(counts.listings, 'listing')}, ${plural(counts.offers, 'offer')}` : 'listings, offers'}, your
+            This permanently deletes your profile, photos, {counts ? `${plural(counts.listings, 'listing')}, ${plural(counts.offers, 'bid')}` : 'listings, bids'}, your
             messages and settings, and the ratings you gave and received. It can&apos;t be undone.
           </p>
           <ul className="ml-5 list-disc space-y-1 text-slate-600 dark:text-slate-400">

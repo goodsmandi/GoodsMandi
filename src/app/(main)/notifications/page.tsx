@@ -46,7 +46,7 @@ export default function NotificationsPage() {
     <div className="max-w-2xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-white mb-1">Notifications</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">Offers, sales, messages and account updates.</p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">Bids, sales, messages and account updates.</p>
       </div>
 
       {loading ? (
@@ -70,7 +70,7 @@ export default function NotificationsPage() {
         <div className="glass-card px-6 py-12 text-center">
           <h2 className="text-lg font-medium text-slate-900 dark:text-white mb-2">Nothing yet</h2>
           <p className="text-slate-600 dark:text-slate-400 max-w-sm mx-auto">
-            You&apos;ll see offers on your items, accepted offers and new messages here.
+            You&apos;ll see bids on your items, accepted bids and new messages here.
           </p>
         </div>
       ) : (

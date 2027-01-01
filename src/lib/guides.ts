@@ -72,7 +72,7 @@ export const GUIDES: Guide[] = [
         heading: 'Turn what you found into an offer',
         paragraphs: [
           'Ask a nearby repair shop what the parts you noted would cost, and take that off what you were willing to pay. Telling the seller "both tyres and the brake pads need replacing" is much more convincing than just asking for a discount.',
-          'On GoodsMandi an offer has to be at least 70% of the asking price. If the repairs would take the fair price below that, tell the seller what you found and let them decide whether to lower the price.',
+          'On GoodsMandi a bid has to be at least 70% of the asking price, and everyone logged in can see the bids, so look at what others are bidding first. If the repairs would take the fair price below that, tell the seller what you found and let them decide whether to lower the price.',
         ],
       },
     ],
@@ -130,7 +130,7 @@ export const GUIDES: Guide[] = [
       {
         heading: 'Leave room for offers',
         paragraphs: [
-          'Buyers on GoodsMandi can offer as low as 70% of your asking price. If you list a book at ₹400, the lowest offer you can receive is ₹280. Choose an asking price where you would still be content with something in that range, and you will spend less time saying no.',
+          'Buyers on GoodsMandi can bid as low as 70% of your asking price, and they see each other’s bids. If you list a book at ₹400, the lowest bid you can receive is ₹280. Choose an asking price where you would still be content with something in that range, and you will spend less time saying no.',
         ],
       },
     ],
@@ -298,14 +298,14 @@ export const GUIDES: Guide[] = [
       {
         heading: 'Set a price you can explain',
         paragraphs: [
-          'Look up what the item costs new today, then come down for its age and condition. Offers can be as low as 70% of your asking price, so an item listed at ₹1,000 can receive offers from ₹700. If you would never accept that, start a little higher, but do not start so high that nobody replies.',
+          'Look up what the item costs new today, then come down for its age and condition. Bids can be as low as 70% of your asking price, so an item listed at ₹1,000 can receive bids from ₹700. If you would never accept that, start a little higher, but do not start so high that nobody replies.',
         ],
       },
       {
         heading: 'Reply, and choose a backup',
         paragraphs: [
-          'Interest is strongest in the first few days, so check your chats often. You do not have to take the highest offer. Someone who replies clearly and can meet tomorrow may be a better choice than someone who offers slightly more and keeps putting it off.',
-          'When you accept an offer, you can also pick one backup buyer. If the first deal falls through, you will not have to start again.',
+          'Interest is strongest in the first few days, so check your chats often. You do not have to take the highest bid. Someone who replies clearly and can meet tomorrow may be a better choice than someone who bids slightly more and keeps putting it off.',
+          'When you accept a bid, you can also pick one backup buyer. If the first deal falls through, you will not have to start again.',
         ],
       },
     ],

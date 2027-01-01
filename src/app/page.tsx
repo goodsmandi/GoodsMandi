@@ -6,6 +6,7 @@ import PublicListingCard from '@/components/listings/PublicListingCard';
 import CategoryIcon from '@/components/listings/CategoryIcon';
 import { createClient } from '@/lib/supabase/server';
 import { GUIDES } from '@/lib/guides';
+import type { BrowseListing } from '@/lib/browse';
 import { getPublicListings, type PublicListing } from '@/lib/publicListings';
 import { CATEGORY_OTHER, LISTING_CATEGORIES } from '@/lib/constants';
 
@@ -35,12 +36,8 @@ async function getHomeData() {
 
   const [listingsResult, countResult, categoryResult] = await Promise.all([
     withTimeout(
-      supabase
-        .from('listings')
-        .select('id, title, description, asking_price, category, product_age, photos, created_at, seller:profiles!seller_id(id, name, profile_photo_url, rating_avg)')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false })
-        .limit(FEED_SIZE)
+      // The same source as Browse, so the cards show the bids too
+      supabase.rpc('search_listings', { p_sort: 'newest', p_limit: FEED_SIZE })
     ),
     withTimeout(
       supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active')
@@ -48,11 +45,7 @@ async function getHomeData() {
     withTimeout(supabase.rpc('listing_category_counts')),
   ]);
 
-  const recent = (listingsResult?.data ?? []).map((listing) => ({
-    ...listing,
-    // Supabase types the joined seller as an array; it is a single row here.
-    seller: Array.isArray(listing.seller) ? listing.seller[0] : listing.seller,
-  }));
+  const recent = (listingsResult?.data as BrowseListing[] | null) ?? [];
 
   for (const row of (categoryResult?.data as { category: string; listings: number }[] | null) ?? []) {
     categoryCounts[row.category] = Number(row.listings);
@@ -64,12 +57,12 @@ async function getHomeData() {
 const STEPS = [
   {
     title: 'List it in a minute',
-    body: 'Snap a few photos, set your price and post. Only students from your college can make offers.',
+    body: 'Snap a few photos, set your price and post. Only students from your college can bid.',
     path: 'M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9zM15 13a3 3 0 11-6 0 3 3 0 016 0z',
   },
   {
-    title: 'Get offers',
-    body: 'Buyers make offers and chat with you. Pick the one you like, and keep a backup buyer.',
+    title: 'Get bids',
+    body: 'Students bid in the open and everyone sees the highest bid. Accept the one you like, and keep a backup buyer.',
     path: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.42-4.03 8-9 8a9.86 9.86 0 01-4.26-.95L3 20l1.4-3.72C3.51 15.04 3 13.57 3 12c0-4.42 4.03-8 9-8s9 3.58 9 8z',
   },
   {
@@ -85,7 +78,7 @@ const PERKS = [
     path: 'M9 12l2 2 4-4m5.62-4.02A11.96 11.96 0 0112 2.94a11.96 11.96 0 01-8.62 3.04A12 12 0 003 9c0 5.6 3.82 10.3 9 11.62 5.18-1.33 9-6.03 9-11.62 0-1.04-.13-2.05-.38-3.02z',
   },
   {
-    text: 'Make offers, get a fair price',
+    text: 'Open bids, so you get a fair price',
     path: 'M7 7h.01M7 3h5a2 2 0 011.41.59l7 7a2 2 0 010 2.82l-7 7a2 2 0 01-2.82 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z',
   },
   {
@@ -171,7 +164,7 @@ export default async function HomePage() {
                         Log in
                       </Link>
                     </div>
-                    <p className="mt-4 text-sm text-emerald-50/80">Sign up with your college email to make offers and sell.</p>
+                    <p className="mt-4 text-sm text-emerald-50/80">Sign up with your college email to bid and sell.</p>
                   </>
                 )}
               </div>

@@ -12,7 +12,7 @@ import { PRIVACY_NOTICE_VERSION, REQUEST_RESPONSE_DAYS } from '@/lib/legal';
 const WHO_SEES_WHAT: { what: string; who: string }[] = [
   { what: 'Your name, photo, year, course and rating', who: 'Logged-in students' },
   { what: 'Item descriptions', who: 'Logged-in students' },
-  { what: 'Your offers', who: 'You and the seller' },
+  { what: 'Your bids, with your name', who: 'Logged-in students, while the item is for sale. Visitors only see the highest amount and the number of bids.' },
   { what: 'Chats and chat photos', who: 'The two of you. Moderators only see what is included in a report.' },
   { what: 'Your college email', who: 'You and GoodsMandi admins. Never other students.' },
 ];
@@ -114,7 +114,7 @@ export default function PrivacySettingsPage() {
         </dl>
       </Panel>
 
-      <Panel title="Download my data" intro="One file with your profile, settings, items, offers, messages, chat choices, ratings, reports you made, notifications and consent history. Photos are listed as links.">
+      <Panel title="Download my data" intro="One file with your profile, settings, items, bids, messages, chat choices, ratings, reports you made, notifications and consent history. Photos are listed as links.">
         <button type="button" onClick={handleDownloadData} disabled={downloading} className="btn-secondary px-4 py-2 text-sm">
           {downloading ? 'Preparing...' : 'Download'}
         </button>

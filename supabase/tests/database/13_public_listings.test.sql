@@ -51,7 +51,7 @@ SELECT is(tests.value_as_visitor($$SELECT count(*) FROM public.public_listings('
 SELECT is(tests.value_as_visitor($$SELECT count(*) FROM public.public_listings('secretword')$$), '0', 'search does not reveal the description');
 SELECT is(tests.value_as_visitor($$SELECT count(*) FROM public.public_listings('', 'Cycles & Transport')$$), '0', 'the category filter applies');
 SELECT is(tests.value_as_visitor($$SELECT string_agg(k, ',' ORDER BY k) FROM (SELECT jsonb_object_keys(to_jsonb(x)) AS k FROM public.public_listings() x) keys$$),
-    'asking_price,category,id,photos,title,total_count', 'nothing about the seller is returned');
+    'asking_price,bid_count,category,highest_bid,id,photos,title,total_count', 'nothing about the seller or the bidders is returned');
 SELECT is(tests.value_as_visitor($$SELECT count(*) FROM public.listings$$), '0', 'visitors still cannot read the listings table');
 SELECT ok(NOT has_function_privilege('anon', 'public.search_listings(text, text, text, integer, integer)', 'EXECUTE'),
     'visitors still cannot call search_listings');

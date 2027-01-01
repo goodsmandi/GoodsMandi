@@ -153,7 +153,7 @@ function ProfileForm({ userId, profile }: { userId: string; profile: SettingsPro
 
   return (
     <>
-      <Panel title="Your details" intro="Logged-in students see these on your profile and next to your items and offers.">
+      <Panel title="Your details" intro="Logged-in students see these on your profile and next to your items and bids.">
         <form onSubmit={handleSave} className="space-y-5">
           {error && (
             <div role="alert" className="rounded-md border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">{error}</div>

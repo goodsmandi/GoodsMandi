@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { PublicListing } from '@/lib/publicListings';
+import { bidSummaryText } from '@/lib/bids';
 import { formatPrice } from '@/lib/utils';
 
 // One item, for people who aren't logged in
@@ -23,11 +24,12 @@ export default function PublicListingDetail({ listing }: { listing: PublicListin
           <p className="text-sm text-slate-600 dark:text-slate-400">{listing.category}</p>
           <h1 className="mt-1 break-words text-2xl font-semibold text-slate-900 dark:text-white">{listing.title}</h1>
           <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">{formatPrice(listing.asking_price)}</p>
+          <p className="mt-2 font-medium text-slate-700 dark:text-slate-300">{bidSummaryText(listing.bid_count, listing.highest_bid)}</p>
           <p className="mt-5 text-sm text-slate-600 dark:text-slate-400">
-            Log in with your college account to see the description and the seller, make an offer or start a chat.
+            Log in with your college account to see all the bids, the description and the seller, place a bid or start a chat.
           </p>
           <div className="mt-4 flex flex-col gap-2">
-            <Link href={`/login?next=/listings/${listing.id}`} className="btn-primary text-center">Log in to make an offer</Link>
+            <Link href={`/login?next=/listings/${listing.id}`} className="btn-primary text-center">Log in to bid</Link>
             <Link href="/signup" className="btn-secondary text-center">Sign up free</Link>
           </div>
         </div>
