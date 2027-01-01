@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -58,6 +58,25 @@ export default function CreateListingPage() {
   const [error, setError] = useState<string | null>(null);
   // Words the seller has already been warned about and chose to keep
   const [acknowledgedWords, setAcknowledgedWords] = useState<string | null>(null);
+
+  // Start the description with the line saved in Settings > Selling, unless they already typed
+  const [filledFromSettings, setFilledFromSettings] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    createClient()
+      .from('user_settings')
+      .select('default_description')
+      .maybeSingle()
+      .then(({ data }) => {
+        const line = data?.default_description?.trim();
+        if (cancelled || !line) return;
+        setDescription((current) => current || line);
+        setFilledFromSettings(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const price = Number(askingPrice);
   const priceIsValid = askingPrice !== '' && Number.isInteger(price) && price > 0 && price <= PRICE_MAX;
@@ -317,6 +336,12 @@ export default function CreateListingPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
+            {filledFromSettings && (
+              <p className="text-xs text-slate-500">
+                Starts with your usual line from{' '}
+                <Link href="/profile/settings/selling" className="underline hover:text-slate-700 dark:hover:text-slate-300">Settings</Link>. Change it for this item if you need to.
+              </p>
+            )}
           </section>
         </fieldset>
 

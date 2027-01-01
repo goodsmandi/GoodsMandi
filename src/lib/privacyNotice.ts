@@ -50,9 +50,10 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
           'Chat messages and photos: so a buyer and a seller can arrange a meeting and show each other an item. Only the two people in a chat can read the messages or open the photos. Chat photos are kept in private storage, not at a public link.',
           'Reports and moderation records: reports you make or that are made about you (including a copy of the reported chat messages and any screenshots you attach), warnings, bans, and a log of what moderators did. We use these to keep the Platform safe.',
           'Notifications: a list of events that concern you, such as a new offer.',
+          'Settings: the choices you make there, such as which notifications you get, who can see your items, whether others see when you have read a message, and the line you add to new listings. We use them only to apply your choices.',
           'Your consent: which version of this notice and the Terms you agreed to, that you confirmed you are 18 or older, and when. We keep this so we can show what you agreed to.',
           'Privacy requests and complaints you send us, and our replies.',
-          'Technical data: login cookies that keep you signed in, and server logs (such as IP address and time of a request) that our hosting providers keep for security. When you log in, sign up or reset your password, Cloudflare Turnstile also receives your IP address and browser details to check that you are a person and not a bot.',
+          'Technical data: login cookies that keep you signed in, and server logs (such as IP address and time of a request) that our hosting providers keep for security. For each login we keep the browser and device type and when it was last used, so you can see and log out your devices in Settings. When you log in, sign up or reset your password, Cloudflare Turnstile also receives your IP address and browser details to check that you are a person and not a bot.',
         ],
       },
       {
@@ -70,7 +71,7 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
       {
         title: 'Who sees your data',
         list: [
-          'Anyone, even without an account, can see the photos, title, price and category of your active listings. They cannot see your name, your profile or the description. To stop this, open the listing and choose Remove listing.',
+          'Anyone, even without an account, can see the photos, title, price and category of your active listings. They cannot see your name, your profile or the description. To stop this, turn off "Show my items to people who aren\'t logged in" in Settings, "Privacy and data". You can also open one listing and choose Remove listing.',
           'Other logged-in students see your name, photo, year, branch, rating and active listings. Listing and profile photos are stored at web links that are not secret: anyone who is given the link to a photo can open it, even without an account. Do not put anything private in a photo.',
           'Only the two people in a chat see its messages and photos. Moderators can see messages and photos only if someone includes them in a report.',
           'Moderators see reports and the content they need to review them.',
@@ -165,9 +166,10 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
           'चैट संदेश और फ़ोटो: ताकि खरीदार और विक्रेता मिलने की व्यवस्था कर सकें और एक-दूसरे को वस्तु दिखा सकें। चैट के संदेश और फ़ोटो केवल वही दो लोग देख सकते हैं जो उसमें हैं। चैट की फ़ोटो निजी स्टोरेज में रखी जाती हैं, किसी सार्वजनिक लिंक पर नहीं।',
           'रिपोर्ट और मॉडरेशन रिकॉर्ड: आपकी की गई या आपके बारे में की गई रिपोर्ट (रिपोर्ट किए गए चैट संदेशों की प्रति और आपके जोड़े गए स्क्रीनशॉट सहित), चेतावनियाँ, प्रतिबंध, और मॉडरेटरों के कामों का लॉग। इनका उपयोग प्लेटफ़ॉर्म को सुरक्षित रखने के लिए होता है।',
           'सूचनाएँ: आपसे जुड़ी घटनाओं की सूची, जैसे नया ऑफ़र।',
+          'सेटिंग्स: आपके चुने हुए विकल्प, जैसे आपको कौन-सी सूचनाएँ मिलें, आपकी लिस्टिंग कौन देख सके, दूसरों को दिखे या नहीं कि आपने संदेश पढ़ लिया है, और नई लिस्टिंग में जुड़ने वाली आपकी पंक्ति। इनका उपयोग केवल आपके विकल्प लागू करने के लिए होता है।',
           'आपकी सहमति: आपने इस सूचना और शर्तों का कौन-सा संस्करण माना, आपने पुष्टि की कि आप 18 वर्ष या उससे अधिक के हैं, और कब। हम यह इसलिए रखते हैं कि दिखा सकें आपने किस पर सहमति दी थी।',
           'आपके भेजे गोपनीयता अनुरोध और शिकायतें, और हमारे उत्तर।',
-          'तकनीकी डेटा: आपको लॉग-इन रखने वाली कुकीज़, और सर्वर लॉग (जैसे IP पता और अनुरोध का समय) जो हमारे होस्टिंग प्रदाता सुरक्षा के लिए रखते हैं। लॉग-इन, साइन-अप या पासवर्ड रीसेट करते समय Cloudflare Turnstile को भी आपका IP पता और ब्राउज़र की जानकारी मिलती है, ताकि यह जाँचा जा सके कि आप इंसान हैं, बॉट नहीं।',
+          'तकनीकी डेटा: आपको लॉग-इन रखने वाली कुकीज़, और सर्वर लॉग (जैसे IP पता और अनुरोध का समय) जो हमारे होस्टिंग प्रदाता सुरक्षा के लिए रखते हैं। हर लॉग-इन के लिए हम ब्राउज़र और डिवाइस का प्रकार और उसके आख़िरी उपयोग का समय रखते हैं, ताकि आप सेटिंग्स में अपने डिवाइस देख सकें और उन्हें लॉग-आउट कर सकें। लॉग-इन, साइन-अप या पासवर्ड रीसेट करते समय Cloudflare Turnstile को भी आपका IP पता और ब्राउज़र की जानकारी मिलती है, ताकि यह जाँचा जा सके कि आप इंसान हैं, बॉट नहीं।',
         ],
       },
       {
@@ -185,7 +187,7 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
       {
         title: 'आपका डेटा कौन देखता है',
         list: [
-          'आपकी सक्रिय लिस्टिंग की फ़ोटो, शीर्षक, कीमत और श्रेणी कोई भी देख सकता है, बिना खाते के भी। वे आपका नाम, आपकी प्रोफ़ाइल या विवरण नहीं देख सकते। इसे रोकने के लिए लिस्टिंग खोलकर Remove listing चुनें।',
+          'आपकी सक्रिय लिस्टिंग की फ़ोटो, शीर्षक, कीमत और श्रेणी कोई भी देख सकता है, बिना खाते के भी। वे आपका नाम, आपकी प्रोफ़ाइल या विवरण नहीं देख सकते। इसे रोकने के लिए सेटिंग्स में "Privacy and data" खोलकर "Show my items to people who aren\'t logged in" बंद करें। आप किसी एक लिस्टिंग को खोलकर Remove listing भी चुन सकते हैं।',
           'लॉग-इन किए हुए दूसरे छात्र आपका नाम, फ़ोटो, वर्ष, ब्रांच, रेटिंग और सक्रिय लिस्टिंग देखते हैं। लिस्टिंग और प्रोफ़ाइल की फ़ोटो ऐसे वेब लिंक पर रखी जाती हैं जो गुप्त नहीं हैं: जिसे भी किसी फ़ोटो का लिंक मिल जाए, वह बिना खाते के भी उसे खोल सकता है। फ़ोटो में कुछ भी निजी न डालें।',
           'किसी चैट के संदेश और फ़ोटो केवल उसमें शामिल दो लोग देखते हैं। मॉडरेटर संदेश और फ़ोटो तभी देख सकते हैं जब कोई उन्हें रिपोर्ट में शामिल करे।',
           'मॉडरेटर रिपोर्ट और उसकी समीक्षा के लिए ज़रूरी सामग्री देखते हैं।',
