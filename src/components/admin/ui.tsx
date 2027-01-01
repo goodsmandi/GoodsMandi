@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { deadline } from '@/lib/admin';
 import { CountUp } from '@/components/admin/live';
 
 export type Accent = 'emerald' | 'teal' | 'sky' | 'indigo' | 'violet' | 'amber' | 'rose' | 'slate';
@@ -89,47 +90,57 @@ export function Stat({
 
 const shortDay = (day: string) => new Date(day).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
-// 14 bars, one per day. Today's bar is brighter. Hover, tap or tab to a bar to see its day and number.
-export function MiniBars({ data, label, accent = 'emerald' }: { data: { day: string; n: number }[]; label: string; accent?: Accent }) {
+// One bar per day, or per week when step is 7. The latest bar is brighter. Hover, tap or tab to
+// a bar to see its day and number.
+export function MiniBars({ data, label, accent = 'emerald', step = 1, trend }: {
+  data: { day: string; n: number }[];
+  label: string;
+  accent?: Accent;
+  step?: number;
+  trend?: { now: number; prev: number };
+}) {
   const a = ACCENTS[accent];
   const max = Math.max(1, ...data.map((d) => d.n));
   const total = data.reduce((sum, d) => sum + d.n, 0);
-  const today = data.at(-1)?.n ?? 0;
+  const latest = step === 1 ? 'today' : 'this week';
   return (
-    <div>
-      <div className="mb-3 flex items-baseline justify-between gap-2">
+    <div className="min-w-0">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <h3 className="text-sm font-medium text-slate-700 dark:text-slate-300">{label}</h3>
         <span className="text-xs text-slate-500">
-          <span className="font-semibold text-slate-700 dark:text-slate-300">{total}</span> in 14 days · {today} today
+          <span className="text-base font-semibold text-slate-900 dark:text-slate-100">{total.toLocaleString('en-IN')}</span>
+          {trend && <> · {trend.prev.toLocaleString('en-IN')} before that</>}
         </span>
       </div>
-      <div className="flex h-32 items-end gap-1 sm:gap-1.5" role="group" aria-label={`${label}: ${total} in the last 14 days`}>
+      <div className="flex h-24 items-end gap-0.5 sm:gap-1" role="group" aria-label={`${label}: ${total}`}>
         {data.map((d, i) => {
-          const isToday = i === data.length - 1;
-          const text = `${isToday ? 'Today' : shortDay(d.day)}: ${d.n}`;
+          const isLatest = i === data.length - 1;
+          const text = `${step === 1 ? (isLatest ? 'Today' : shortDay(d.day)) : `Week from ${shortDay(d.day)}`}: ${d.n}`;
+          // Near the edges the note opens inwards, so it never hangs off the card
+          const side = i < data.length / 4 ? 'left-0' : i >= (data.length * 3) / 4 ? 'right-0' : 'left-1/2 -translate-x-1/2';
           return (
             <button
               key={d.day}
               type="button"
               aria-label={text}
-              className="group relative flex h-full flex-1 items-end rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+              className="group relative flex h-full min-w-0 flex-1 items-end rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
             >
               <span
-                className={`block w-full origin-bottom rounded-t-md bg-gradient-to-t transition-all duration-200 group-hover:brightness-125 group-focus:brightness-125 motion-safe:animate-grow-up ${
-                  d.n > 0 ? (isToday ? `${a.barToday} shadow-glow` : a.bar) : 'from-slate-200 dark:from-slate-800 to-slate-200 dark:to-slate-800'
+                className={`block w-full origin-bottom rounded-t bg-gradient-to-t transition-all duration-200 group-hover:brightness-125 group-focus:brightness-125 motion-safe:animate-grow-up ${
+                  d.n > 0 ? (isLatest ? a.barToday : a.bar) : 'from-slate-200 dark:from-slate-800 to-slate-200 dark:to-slate-800'
                 }`}
-                style={{ height: `${d.n > 0 ? Math.max(8, (d.n / max) * 100) : 4}%`, animationDelay: `${i * 25}ms` }}
+                style={{ height: `${d.n > 0 ? Math.max(8, (d.n / max) * 100) : 4}%` }}
               />
-              <span className="pointer-events-none absolute -top-8 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs text-slate-900 dark:text-slate-100 shadow-glass-sm group-hover:block group-focus:block">
+              <span className={`pointer-events-none absolute -top-8 z-10 hidden whitespace-nowrap rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs text-slate-900 dark:text-slate-100 shadow-glass-sm group-hover:block group-focus:block ${side}`}>
                 {text}
               </span>
             </button>
           );
         })}
       </div>
-      <div className="mt-1.5 flex justify-between text-xs text-slate-400 dark:text-slate-600">
+      <div className="mt-1.5 flex justify-between text-xs text-slate-500">
         <span>{data[0] ? shortDay(data[0].day) : ''}</span>
-        <span className="text-slate-600 dark:text-slate-400">today</span>
+        <span>{latest}</span>
       </div>
     </div>
   );
@@ -166,10 +177,12 @@ export function FilterChips<T extends string>({
   options,
   value,
   onChange,
+  counts,
 }: {
-  options: { value: T; label: string }[];
+  options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  counts?: Partial<Record<T, number>> | null;
 }) {
   return (
     <div className="flex flex-wrap gap-2">
@@ -186,8 +199,49 @@ export function FilterChips<T extends string>({
           }`}
         >
           {o.label}
+          {counts?.[o.value] !== undefined && <span className="ml-1.5 tabular-nums opacity-60">{counts[o.value]}</span>}
         </button>
       ))}
     </div>
+  );
+}
+
+/** "5 hours left" or "2 days late" */
+export function DueTag({ due, now }: { due: string; now: number }) {
+  const d = deadline(due, now);
+  return (
+    <span className={d.tone === 'late' ? 'badge-danger' : d.tone === 'soon' ? 'badge-warning' : 'badge-neutral'} suppressHydrationWarning>
+      {d.text}
+    </span>
+  );
+}
+
+export function SortSelect<T extends string>({ value, options, onChange }: { value: T; options: readonly { value: T; label: string }[]; onChange: (value: T) => void }) {
+  return (
+    <select aria-label="Sort by" value={value} onChange={(e) => onChange(e.target.value as T)} className="input-field w-auto py-2 pr-8 text-sm">
+      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  );
+}
+
+/** What to do with the rows that are ticked. Stays in view while scrolling. */
+export function SelectionBar({ count, noun, onClear, children }: { count: number; noun: string; onClear: () => void; children: React.ReactNode }) {
+  if (count === 0) return null;
+  return (
+    <div className="sticky bottom-4 z-30 mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-slate-300 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900" role="region" aria-label="Chosen rows">
+      <span className="mr-auto text-sm font-medium text-slate-900 dark:text-slate-100">{count} {noun}{count === 1 ? '' : 's'} chosen</span>
+      {children}
+      <button type="button" onClick={onClear} className="btn-ghost px-3 py-1.5 text-sm">Clear</button>
+    </div>
+  );
+}
+
+/** A square photo, or an empty square when there is none */
+export function Thumb({ src, className = 'h-11 w-11' }: { src: string | null; className?: string }) {
+  return (
+    <span className={`block shrink-0 overflow-hidden rounded-md bg-slate-200 dark:bg-slate-800 ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- small, already resized on upload */}
+      {src && <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />}
+    </span>
   );
 }

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { DueTag } from '@/components/admin/ui';
+import { oneOf, useListParams, useNow } from '@/components/admin/hooks';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/Toast';
 import { errorMessage, timeAgo } from '@/lib/utils';
@@ -33,6 +35,7 @@ type AdminRequest = {
   created_at: string;
   due_at: string;
   resolved_at: string | null;
+  user_id: string;
   user: { name: string } | null;
 };
 
@@ -52,6 +55,17 @@ type Incident = {
 type NoConsent = { id: string; name: string; created_at: string };
 
 type Tab = 'requests' | 'incidents' | 'consent';
+const TABS: readonly Tab[] = ['requests', 'incidents', 'consent'];
+
+// Ready-made replies. They go into the reply box, where they can be changed before sending.
+const REPLIES: Record<PrivacyRequestKind, string> = {
+  access: 'You can download a copy of your data yourself: open Settings, then Privacy and data, and choose Download my data. Tell us if something is missing.',
+  correction: 'You can change your name, year, branch and photo yourself in Settings, under Profile. Your college email can\'t be changed, because your account is tied to it.',
+  erasure: 'You can delete your account and data yourself: open Settings, then Account, and choose Delete account. It takes effect straight away.',
+  nomination: 'We have noted the person you named. They can write to us from the contact address in the Privacy Notice.',
+  grievance: 'Thank you for telling us. We looked into it, and this is what we found: ',
+  other: 'Thank you for your message. ',
+};
 
 const STATUS_BADGE: Record<PrivacyRequestStatus, string> = {
   open: 'badge-warning',
@@ -78,10 +92,11 @@ export default function AdminPrivacyPage() {
   const [supabase] = useState(() => createClient());
 
   const [ready, setReady] = useState(false);
-  const [tab, setTab] = useState<Tab>(() =>
-    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'incidents' ? 'incidents' : 'requests'
-  );
-  const [showClosed, setShowClosed] = useState(false);
+  const now = useNow();
+  const [params, setParams] = useListParams();
+  const tab = oneOf(params.get('tab'), TABS);
+  const openId = params.get('id');
+  const showClosed = params.get('closed') === '1';
   const [overview, setOverview] = useState<Overview | null>(null);
   const [requests, setRequests] = useState<AdminRequest[]>([]);
   const [incidents, setIncidents] = useState<Incident[]>([]);
@@ -101,7 +116,7 @@ export default function AdminPrivacyPage() {
       supabase.rpc('admin_privacy_overview'),
       supabase
         .from('privacy_requests')
-        .select('id, kind, message, status, admin_note, created_at, due_at, resolved_at, user:profiles!user_id(name)')
+        .select('id, kind, message, status, admin_note, created_at, due_at, resolved_at, user_id, user:profiles!user_id(name)')
         .order('created_at', { ascending: false })
         .limit(200),
       supabase.from('breach_incidents').select('*').order('discovered_at', { ascending: false }).limit(100),
@@ -150,6 +165,7 @@ export default function AdminPrivacyPage() {
       setNotes((prev) => ({ ...prev, [r.id]: '' }));
       showToast(status === 'in_progress' ? 'Marked as being handled' : status === 'resolved' ? 'Resolved' : 'Closed', 'success');
       await load();
+      router.refresh();
     } catch (err) {
       showToast(errorMessage(err, "That didn't work. Please try again."), 'error');
     } finally {
@@ -180,6 +196,7 @@ export default function AdminPrivacyPage() {
       setOccurredAt('');
       showToast('Incident logged', 'success');
       await load();
+      router.refresh();
     } catch (err) {
       showToast(errorMessage(err, "Couldn't log the incident."), 'error');
     } finally {
@@ -193,6 +210,7 @@ export default function AdminPrivacyPage() {
       const { error } = await supabase.from('breach_incidents').update(changes).eq('id', id);
       if (error) throw error;
       await load();
+      router.refresh();
     } catch (err) {
       showToast(errorMessage(err, "Couldn't update the incident."), 'error');
     } finally {
@@ -202,7 +220,12 @@ export default function AdminPrivacyPage() {
 
   const kindLabel = (value: PrivacyRequestKind) => PRIVACY_REQUEST_KINDS.find((k) => k.value === value)?.label ?? value;
   const isOpen = (r: AdminRequest) => r.status === 'open' || r.status === 'in_progress';
-  const shownRequests = requests.filter((r) => (showClosed ? !isOpen(r) : isOpen(r)));
+  // Open ones with the nearest deadline first, closed ones with the latest first. A request
+  // opened by a link comes first, whichever list it belongs to.
+  const shownRequests = requests
+    .filter((r) => r.id === openId || (showClosed ? !isOpen(r) : isOpen(r)))
+    .sort((a, b) => Number(b.id === openId) - Number(a.id === openId)
+      || (showClosed ? b.created_at.localeCompare(a.created_at) : a.due_at.localeCompare(b.due_at)));
 
   if (!ready) {
     return (
@@ -217,7 +240,7 @@ export default function AdminPrivacyPage() {
     <button
       key={value}
       type="button"
-      onClick={() => setTab(value)}
+      onClick={() => setParams({ tab: value === 'requests' ? null : value, id: null })}
       className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
         tab === value ? 'bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50 hover:text-slate-800 dark:hover:text-slate-200'
       }`}
@@ -254,22 +277,21 @@ export default function AdminPrivacyPage() {
       {tab === 'requests' && (
         <section aria-label="Requests">
           <div className="mb-4 flex gap-4 text-sm">
-            <button type="button" onClick={() => setShowClosed(false)} className={showClosed ? 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' : 'font-medium text-slate-900 dark:text-white underline underline-offset-4'}>Open</button>
-            <button type="button" onClick={() => setShowClosed(true)} className={showClosed ? 'font-medium text-slate-900 dark:text-white underline underline-offset-4' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}>Closed</button>
+            <button type="button" onClick={() => setParams({ closed: null, id: null })} className={showClosed ? 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' : 'font-medium text-slate-900 dark:text-white underline underline-offset-4'}>Open</button>
+            <button type="button" onClick={() => setParams({ closed: 1, id: null })} className={showClosed ? 'font-medium text-slate-900 dark:text-white underline underline-offset-4' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}>Closed</button>
           </div>
           {shownRequests.length === 0 ? (
             <p className="glass-card p-8 text-center text-slate-600 dark:text-slate-400">{showClosed ? 'No closed requests yet.' : 'No open requests. Nothing to answer right now.'}</p>
           ) : (
             <ul className="space-y-4">
               {shownRequests.map((r) => {
-                const overdue = isOpen(r) && new Date(r.due_at) < new Date();
                 return (
-                  <li key={r.id} className="glass-card rounded-lg p-5">
+                  <li key={r.id} className={`glass-card rounded-lg p-5 ${r.id === openId ? 'ring-2 ring-emerald-500/60' : ''}`}>
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="font-medium text-slate-900 dark:text-slate-100">{kindLabel(r.kind)}</span>
                       <span className={STATUS_BADGE[r.status]}>{PRIVACY_REQUEST_STATUS_LABEL[r.status]}</span>
-                      {overdue && <span className="badge-danger">Overdue</span>}
-                      <span className="text-sm text-slate-600 dark:text-slate-400">{r.user?.name ?? 'Deleted account'} · {timeAgo(r.created_at)}</span>
+                      {isOpen(r) && <DueTag due={r.due_at} now={now} />}
+                      <span className="text-sm text-slate-600 dark:text-slate-400"><Link href={`/admin/users/${r.user_id}`} className="text-brand-600 dark:text-brand-400 hover:underline">{r.user?.name ?? 'Deleted account'}</Link> · {timeAgo(r.created_at)}</span>
                     </div>
                     <p className="mt-3 whitespace-pre-wrap rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white/80 dark:bg-slate-900/50 p-3 text-slate-700 dark:text-slate-300">{r.message}</p>
                     <p className="mt-2 text-xs text-slate-500">
@@ -290,6 +312,7 @@ export default function AdminPrivacyPage() {
                           aria-label="Reply to the student"
                         />
                         <div className="flex flex-wrap gap-2">
+                          <button type="button" disabled={busy !== null} onClick={() => setNotes((prev) => ({ ...prev, [r.id]: REPLIES[r.kind] }))} className="btn-ghost border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm">Use the usual reply</button>
                           {r.status === 'open' && (
                             <button type="button" disabled={busy !== null} onClick={() => updateRequest(r, 'in_progress')} className="btn-secondary px-3 py-1.5 text-sm">Start handling</button>
                           )}
@@ -394,7 +417,7 @@ export default function AdminPrivacyPage() {
               <ul className="space-y-1 text-sm">
                 {noConsent.map((u) => (
                   <li key={u.id} className="flex justify-between border-b border-slate-200 dark:border-slate-800 py-1.5">
-                    <Link href={`/profile/${u.id}`} className="text-brand-600 dark:text-brand-400 hover:underline">{u.name}</Link>
+                    <Link href={`/admin/users/${u.id}`} className="text-brand-600 dark:text-brand-400 hover:underline">{u.name}</Link>
                     <span className="text-slate-500">joined {timeAgo(u.created_at)}</span>
                   </li>
                 ))}

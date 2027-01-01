@@ -1,13 +1,10 @@
 import Link from 'next/link';
-import { getDashboard, getMyFirstName, getRecentActions } from '@/lib/adminData';
-import { actionLabel, timeAgo } from '@/lib/admin';
-import { MiniBars, Stat } from '@/components/admin/ui';
+import { getDashboard, getInsights, getMyFirstName, getRecentActions, getWorkQueue } from '@/lib/adminData';
+import { actionLabel, timeAgo, type WorkItem } from '@/lib/admin';
+import { formatPrice } from '@/lib/utils';
+import { DueTag, MiniBars, Stat } from '@/components/admin/ui';
 import { AutoRefresh } from '@/components/admin/live';
-import {
-  IconActivity, IconAlert, IconArrowRight, IconBan, IconChat, IconCheckCircle, IconClock, IconFlag,
-  IconHandCoins, IconLock, IconSearch, IconShield, IconSparkles, IconTag, IconTrash, IconTrendUp,
-  IconUserPlus, IconUsers,
-} from '@/components/admin/icons';
+import { IconActivity, IconAlert, IconArrowRight, IconBan, IconCheckCircle, IconFlag, IconLock, IconTag, IconUsers } from '@/components/admin/icons';
 
 // Always fetch fresh numbers, so the auto-refresh shows what's happening now
 export const dynamic = 'force-dynamic';
@@ -21,10 +18,23 @@ function campusClock() {
   return { now: now.getTime(), iso: now.toISOString(), greeting, date };
 }
 
-type Attention = { label: string; count: number; href: string; urgent: boolean; pulse?: boolean; icon: React.ReactNode };
+const RANGES = [{ days: 7, label: '7 days' }, { days: 30, label: '30 days' }, { days: 90, label: '90 days' }];
 
-export default async function AdminOverviewPage() {
-  const [d, firstName, recent] = await Promise.all([getDashboard(), getMyFirstName(), getRecentActions(5)]);
+const KINDS: Record<WorkItem['kind'], { label: string; icon: React.ReactNode; href: (id: string) => string }> = {
+  report: { label: 'Report', icon: <IconFlag className="h-4 w-4" />, href: (id) => `/admin/reports?id=${id}` },
+  privacy: { label: 'Privacy request', icon: <IconLock className="h-4 w-4" />, href: (id) => `/admin/privacy?id=${id}` },
+  incident: { label: 'Data incident', icon: <IconAlert className="h-4 w-4" />, href: () => '/admin/privacy?tab=incidents' },
+  flagged: { label: 'Flagged item', icon: <IconTag className="h-4 w-4" />, href: (id) => `/admin/listings?filter=flagged&item=${id}` },
+};
+
+const percent = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((part / whole) * 100));
+
+export default async function AdminOverviewPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+  const { days: asked } = await searchParams;
+  const days = RANGES.find((r) => String(r.days) === asked)?.days ?? 30;
+  const [d, firstName, recent, queue, insights] = await Promise.all([
+    getDashboard(), getMyFirstName(), getRecentActions(6), getWorkQueue(), getInsights(days),
+  ]);
   const clock = campusClock();
 
   if (!d) {
@@ -35,140 +45,129 @@ export default async function AdminOverviewPage() {
     );
   }
 
-  // Things that need someone to do something, most urgent first
-  const attention: Attention[] = [
-    { label: 'Privacy requests overdue', count: d.privacy.overdue_requests, href: '/admin/privacy', urgent: true, pulse: true, icon: <IconClock /> },
-    { label: 'Data incidents open', count: d.privacy.open_incidents, href: '/admin/privacy?tab=incidents', urgent: true, icon: <IconAlert /> },
-    { label: 'Reports waiting for a decision', count: d.reports.pending, href: '/admin/reports', urgent: false, icon: <IconFlag /> },
-    { label: 'Listings flagged for prohibited words', count: d.listings.flagged, href: '/admin/listings?filter=flagged', urgent: false, icon: <IconTag /> },
-    { label: 'Privacy requests open', count: d.privacy.open_requests - d.privacy.overdue_requests, href: '/admin/privacy', urgent: false, icon: <IconLock /> },
-  ].filter((item) => item.count > 0);
-
-  const waiting = attention.reduce((sum, item) => sum + item.count, 0);
-  const summary =
-    waiting === 0
-      ? 'All clear today. Nothing is waiting for you.'
-      : `${waiting} ${waiting === 1 ? 'thing needs' : 'things need'} you${attention.some((a) => a.urgent) ? ', some of them urgent' : ''}.`;
-
-  const trend = (now: number, prev: number | undefined) => (prev === undefined ? undefined : { now, prev });
+  const waiting = queue?.[0] ? Number(queue[0].total_count) : 0;
+  const late = queue?.filter((item) => item.due_at && new Date(item.due_at).getTime() < clock.now).length ?? 0;
+  const category = (c: string) => `/admin/listings?category=${encodeURIComponent(c)}`;
 
   return (
-    <div className="space-y-8 motion-safe:animate-fade-in">
-      {/* Greeting */}
-      <section className="glass-card relative overflow-hidden rounded-2xl p-5 sm:p-6">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-emerald-500/20 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-sky-500/10 blur-3xl" aria-hidden="true" />
-        <div className="relative flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-sm text-slate-600 dark:text-slate-400">{clock.date}</p>
-            <h2 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
-              {clock.greeting}{firstName ? `, ${firstName}` : ''} <span aria-hidden="true">👋</span>
-            </h2>
-            <p className={`mt-1 ${waiting === 0 ? 'text-emerald-700 dark:text-emerald-300' : attention.some((a) => a.urgent) ? 'text-rose-600 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'}`}>
-              {summary}
-            </p>
-          </div>
-          <AutoRefresh renderedAt={clock.iso} />
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm text-slate-600 dark:text-slate-400">{clock.date}</p>
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{clock.greeting}{firstName ? `, ${firstName}` : ''}</h2>
         </div>
+        <AutoRefresh renderedAt={clock.iso} />
+      </div>
 
-        {/* Quick actions */}
-        <div className="relative mt-5 flex flex-wrap items-center gap-2">
-          <Link href="/admin/reports" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 transition-colors hover:border-amber-500/60 dark:hover:border-amber-400/60 hover:text-slate-900 dark:hover:text-white">
-            <IconFlag className="h-4 w-4 text-amber-700 dark:text-amber-300" /> Review reports
-            {d.reports.pending > 0 && <span className="rounded-full bg-amber-500/20 px-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">{d.reports.pending}</span>}
-          </Link>
-          <Link href="/admin/listings?filter=flagged" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 transition-colors hover:border-rose-500/60 dark:hover:border-rose-400/60 hover:text-slate-900 dark:hover:text-white">
-            <IconTag className="h-4 w-4 text-rose-600 dark:text-rose-300" /> Check flagged listings
-            {d.listings.flagged > 0 && <span className="rounded-full bg-rose-500/20 px-1.5 text-xs font-semibold text-rose-600 dark:text-rose-300">{d.listings.flagged}</span>}
-          </Link>
-          <form action="/admin/users" method="get" role="search" className="flex min-w-0 flex-1 basis-56 items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/60 px-3 py-1.5 focus-within:border-emerald-500/60 dark:focus-within:border-emerald-400/60">
-            <IconSearch className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
-            <label htmlFor="admin-find-user" className="sr-only">Find a user by name or email</label>
-            <input
-              id="admin-find-user"
-              name="q"
-              type="search"
-              placeholder="Find a user by name or email"
-              className="min-w-0 flex-1 bg-transparent py-0.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 focus:outline-none"
-            />
-          </form>
+      {/* Everything that's waiting, most urgent first */}
+      <section aria-labelledby="todo-heading" className="glass-card overflow-hidden">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-4">
+          <h2 id="todo-heading" className="text-lg font-semibold text-slate-900 dark:text-white">To do{waiting > 0 && <span className="ml-2 font-normal text-slate-500">{waiting}</span>}</h2>
+          {late > 0 && <span className="text-sm font-medium text-red-700 dark:text-red-300">{late} past the deadline</span>}
         </div>
-      </section>
-
-      {/* Needs attention */}
-      <section aria-labelledby="attention-heading">
-        <h2 id="attention-heading" className="mb-3 text-lg font-semibold text-slate-900 dark:text-white">Needs attention</h2>
-        {attention.length === 0 ? (
-          <div className="glass-card flex items-center gap-4 rounded-xl border-l-4 border-l-emerald-400 p-5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-              <IconCheckCircle className="h-6 w-6" />
-            </span>
-            <div>
-              <p className="font-semibold text-emerald-800 dark:text-emerald-200">All clear <span aria-hidden="true">🎉</span></p>
-              <p className="text-sm text-slate-600 dark:text-slate-400">No reports, flags or privacy requests are waiting. Nice work.</p>
-            </div>
-          </div>
+        {queue === null ? (
+          <p className="border-t border-slate-200 px-5 py-6 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
+            Couldn&apos;t load this list. If the site was just updated, its database update may not have run yet. Reports and listings have their own pages above.
+          </p>
+        ) : queue.length === 0 ? (
+          <p className="flex items-center gap-3 border-t border-slate-200 px-5 py-6 text-slate-700 dark:border-slate-800 dark:text-slate-300">
+            <IconCheckCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400" /> Nothing is waiting. No reports, flagged items or privacy requests.
+          </p>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {attention.map((item) => (
-              <li key={item.label}>
-                <Link
-                  href={item.href}
-                  className={`glass-card group flex items-center gap-3 rounded-xl border-l-4 px-4 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-400 dark:hover:border-slate-600 motion-reduce:hover:translate-y-0 ${
-                    item.urgent ? 'border-l-rose-500' : 'border-l-amber-400'
-                  }`}
-                >
-                  <span className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.urgent ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}`}>
-                    {item.icon}
-                    {item.pulse && (
-                      <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5" aria-hidden="true">
-                        <span className="absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75 motion-safe:animate-ping" />
-                        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rose-500" />
+          <ul className="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            {queue.map((item) => {
+              const kind = KINDS[item.kind];
+              return (
+                <li key={`${item.kind}-${item.id}`}>
+                  <Link href={kind.href(item.id)} className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <span className="hidden text-slate-500 sm:block">{kind.icon}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="min-w-0 text-sm font-medium text-slate-900 [overflow-wrap:anywhere] dark:text-slate-100">{item.title}</span>
+                        <span className="text-xs text-slate-500">{kind.label} · {timeAgo(item.created_at, clock.now)}</span>
                       </span>
-                    )}
-                  </span>
-                  <span className="flex-1 text-slate-800 dark:text-slate-200">{item.label}</span>
-                  <span className={`text-2xl font-bold ${item.urgent ? 'text-rose-600 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'}`}>{item.count}</span>
-                  <IconArrowRight className="h-4 w-4 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-700 dark:group-hover:text-slate-300" />
-                </Link>
-              </li>
-            ))}
+                      {item.detail && <span className="block truncate text-sm text-slate-600 dark:text-slate-400">{item.detail}</span>}
+                    </span>
+                    {item.due_at && <DueTag due={item.due_at} now={clock.now} />}
+                    <IconArrowRight className="hidden h-4 w-4 shrink-0 text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-300 sm:block" />
+                  </Link>
+                </li>
+              );
+            })}
+            {waiting > queue.length && <li className="px-5 py-3 text-sm text-slate-500">And {waiting - queue.length} more, on the Reports, Listings and Privacy pages.</li>}
           </ul>
         )}
       </section>
 
-      <section aria-labelledby="people-heading">
-        <h2 id="people-heading" className="mb-3 text-lg font-semibold text-slate-900 dark:text-white">People</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Students" value={d.users.total} href="/admin/users" icon={<IconUsers />} accent="sky" />
-          <Stat label="New this week" value={d.users.new_7d} href="/admin/users?filter=new" icon={<IconUserPlus />} accent="emerald" trend={trend(d.users.new_7d, d.users.new_prev_7d)} />
-          <Stat label="Banned" value={d.users.banned} href="/admin/users?filter=banned" icon={<IconBan />} accent="rose" tone={d.users.banned > 0 ? 'text-rose-600 dark:text-rose-300' : 'text-slate-900 dark:text-white'} />
-          <Stat label="Admins" value={d.users.admins} href="/admin/users?filter=admins" icon={<IconShield />} accent="violet" />
-        </div>
+      <section aria-label="Totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Students" value={d.users.total} href="/admin/users" icon={<IconUsers />} accent="sky" hint={`${d.users.new_7d} new this week`} />
+        <Stat label="Active listings" value={d.listings.active} href="/admin/listings?filter=active" icon={<IconTag />} accent="emerald" hint={`${d.listings.new_7d} posted this week`} />
+        <Stat label="Sold" value={d.listings.sold} href="/admin/listings?filter=sold" icon={<IconCheckCircle />} accent="teal" hint={`${d.offers.pending} offers waiting`} />
+        <Stat label="Banned" value={d.users.banned} href="/admin/users?filter=banned" icon={<IconBan />} accent="slate" hint={`${d.listings.removed} items removed`} />
       </section>
 
-      <section aria-labelledby="market-heading">
-        <h2 id="market-heading" className="mb-3 text-lg font-semibold text-slate-900 dark:text-white">Marketplace</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <Stat label="Active listings" value={d.listings.active} href="/admin/listings?filter=active" icon={<IconTag />} accent="emerald" hint={`${d.listings.new_7d} posted this week`} trend={trend(d.listings.new_7d, d.listings.new_prev_7d)} />
-          <Stat label="Sold" value={d.listings.sold} href="/admin/listings?filter=sold" icon={<IconCheckCircle />} accent="teal" />
-          <Stat label="Removed" value={d.listings.removed} href="/admin/listings?filter=removed" icon={<IconTrash />} accent="slate" />
-          <Stat label="Offers waiting" value={d.offers.pending} icon={<IconHandCoins />} accent="amber" hint={`${d.offers.total} offers in total`} />
-          <Stat label="Messages today" value={d.messages.last_24h} icon={<IconChat />} accent="indigo" hint={`${d.messages.total} in total`} />
-          <Stat label="Offers this week" value={d.offers.new_7d} icon={<IconTrendUp />} accent="sky" trend={trend(d.offers.new_7d, d.offers.new_prev_7d)} />
-        </div>
-      </section>
+      {insights && (
+        <section aria-labelledby="trend-heading" className="glass-card p-5">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="trend-heading" className="text-lg font-semibold text-slate-900 dark:text-white">How it&apos;s going</h2>
+            <nav aria-label="Time range" className="flex rounded-md border border-slate-300 p-0.5 text-sm dark:border-slate-700">
+              {RANGES.map((r) => (
+                <Link
+                  key={r.days}
+                  href={r.days === 30 ? '/admin' : `/admin?days=${r.days}`}
+                  scroll={false}
+                  aria-current={r.days === days ? 'true' : undefined}
+                  className={`rounded px-3 py-1 ${r.days === days ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
+                >
+                  {r.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+          <div className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+            <MiniBars data={insights.series.signups} step={insights.step} trend={insights.totals.signups} label="New students" accent="sky" />
+            <MiniBars data={insights.series.listings} step={insights.step} trend={insights.totals.listings} label="New listings" accent="emerald" />
+            <MiniBars data={insights.series.offers} step={insights.step} trend={insights.totals.offers} label="Offers" accent="amber" />
+            <MiniBars data={insights.series.messages} step={insights.step} trend={insights.totals.messages} label="Messages" accent="indigo" />
+          </div>
+          <ul className="mt-6 grid gap-x-8 gap-y-2 border-t border-slate-200 pt-5 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300 sm:grid-cols-2">
+            <li>
+              {insights.funnel.posted === 0
+                ? 'No items were posted in this time.'
+                : `Of ${insights.funnel.posted} ${insights.funnel.posted === 1 ? 'item' : 'items'} posted, ${insights.funnel.got_offer} got an offer (${percent(insights.funnel.got_offer, insights.funnel.posted)}%) and ${insights.funnel.sold} sold (${percent(insights.funnel.sold, insights.funnel.posted)}%).`}
+            </li>
+            <li>{insights.logged_in} of {d.users.total} students logged in during this time.</li>
+            <li><Link href="/admin/listings?filter=quiet" className="text-emerald-700 hover:underline dark:text-emerald-400">{insights.quiet_listings} active {insights.quiet_listings === 1 ? 'item has' : 'items have'} had no offer in 14 days</Link></li>
+            <li>{insights.unanswered_offers} {insights.unanswered_offers === 1 ? 'offer has' : 'offers have'} waited over 3 days for the seller.</li>
+          </ul>
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <section aria-labelledby="trend-heading" className="glass-card rounded-xl p-5 lg:col-span-3">
-          <h2 id="trend-heading" className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">
-            <IconSparkles className="h-5 w-5 text-emerald-700 dark:text-emerald-300" /> Last 14 days
-          </h2>
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <MiniBars data={d.signups_by_day} label="New students per day" accent="sky" />
-            <MiniBars data={d.listings_by_day} label="New listings per day" accent="emerald" />
-          </div>
-        </section>
+        {insights && (
+          <section aria-labelledby="category-heading" className="glass-card p-5 lg:col-span-3">
+            <h2 id="category-heading" className="mb-3 text-lg font-semibold text-slate-900 dark:text-white">Categories</h2>
+            {insights.categories.length === 0 ? (
+              <p className="text-sm text-slate-600 dark:text-slate-400">No items yet.</p>
+            ) : (
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs text-slate-500">
+                  <tr><th className="py-2 font-medium">Category</th><th className="py-2 pl-3 text-right font-medium">Active</th><th className="py-2 pl-3 text-right font-medium">Sold</th><th className="py-2 pl-3 text-right font-medium">Average price</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {insights.categories.map((c) => (
+                    <tr key={c.category} className="text-slate-700 dark:text-slate-300">
+                      <td className="py-2"><Link href={category(c.category)} className="text-slate-900 hover:underline dark:text-slate-100">{c.category}</Link></td>
+                      <td className="py-2 pl-3 text-right tabular-nums">{c.active}</td>
+                      <td className="py-2 pl-3 text-right tabular-nums">{c.sold}</td>
+                      <td className="py-2 pl-3 text-right tabular-nums">{c.avg_price === null ? '—' : formatPrice(Number(c.avg_price))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        )}
 
         <section aria-labelledby="recent-heading" className="glass-card flex flex-col rounded-xl p-5 lg:col-span-2">
           <h2 id="recent-heading" className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">

@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
-import type { Dashboard } from '@/lib/admin';
+import type { Dashboard, Insights, WorkItem } from '@/lib/admin';
 
 // The overview numbers, fetched once per request even if the layout and the page both ask
 export const getDashboard = cache(async (): Promise<Dashboard | null> => {
@@ -45,4 +45,25 @@ export async function getMyFirstName(): Promise<string | null> {
   const { data } = await supabase.from('profiles').select('name').eq('id', user.id).maybeSingle();
   const name = (data?.name as string | undefined)?.trim();
   return name ? name.split(/\s+/)[0] : null;
+}
+
+// Everything waiting for an admin, most urgent first. null if it can't be loaded.
+export async function getWorkQueue(limit = 12): Promise<WorkItem[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('admin_work_queue', { p_limit: limit });
+  if (error) {
+    console.error('admin_work_queue failed:', error.message);
+    return null;
+  }
+  return (data as WorkItem[]) ?? [];
+}
+
+export async function getInsights(days: number): Promise<Insights | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('admin_insights', { p_days: days });
+  if (error) {
+    console.error('admin_insights failed:', error.message);
+    return null;
+  }
+  return data as Insights;
 }

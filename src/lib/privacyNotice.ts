@@ -75,7 +75,7 @@ export const NOTICE: Record<'en' | 'hi', Notice> = {
           'Other logged-in students see your name, photo, year, branch, rating and active listings. Listing and profile photos are stored at web links that are not secret: anyone who is given the link to a photo can open it, even without an account. Do not put anything private in a photo.',
           'Only the two people in a chat see its messages and photos. Moderators can see messages and photos only if someone includes them in a report.',
           'Moderators see reports and the content they need to review them.',
-          'Admins can also see each account\'s college email, when it last signed in, its warnings and ban, and how many listings, offers, messages and reports it has. They use this only to run and protect the Platform.',
+          'Admins can also see each account\'s college email, when it last signed in, its warnings and ban, its listings, offers and reports, how many messages it has sent (not what they say), and notes that other admins wrote about it. They use this only to run and protect the Platform.',
           'Companies that handle data for us (our "Data Processors"): Supabase (database, login and file storage), Amazon Web Services (AWS Amplify, website hosting), {emailProvider} (sends verification and password-reset emails) and Cloudflare (Turnstile, the check that stops bots when you log in, sign up or reset your password). They use your data to provide their service to us, under their data-processing terms. Cloudflare may also use the technical data from that check to get better at spotting bots. If we change a provider, we update this notice.',
         ],
       },

@@ -11,15 +11,15 @@ export default function AdminNav({ badges }: { badges: Badges }) {
 
   const tabs: { href: string; label: string; icon: React.ReactNode; exact?: boolean; badge?: number }[] = [
     { href: '/admin', label: 'Overview', icon: <IconHome className="h-4 w-4" />, exact: true },
+    { href: '/admin/reports', label: 'Reports', icon: <IconFlag className="h-4 w-4" />, badge: badges.reports },
     { href: '/admin/users', label: 'Users', icon: <IconUsers className="h-4 w-4" /> },
     { href: '/admin/listings', label: 'Listings', icon: <IconTag className="h-4 w-4" />, badge: badges.flagged },
-    { href: '/admin/reports', label: 'Reports', icon: <IconFlag className="h-4 w-4" />, badge: badges.reports },
     { href: '/admin/privacy', label: 'Privacy & data', icon: <IconLock className="h-4 w-4" />, badge: badges.privacy },
     { href: '/admin/activity', label: 'Activity', icon: <IconActivity className="h-4 w-4" /> },
   ];
 
   return (
-    <nav aria-label="Admin sections" className="relative mb-8 -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <nav aria-label="Admin sections" className="relative mb-6 -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
       <ul className="flex min-w-max gap-1 border-b border-slate-200 dark:border-slate-800">
         {tabs.map((tab) => {
           const active = tab.exact ? pathname === tab.href : pathname === tab.href || pathname.startsWith(tab.href + '/');
